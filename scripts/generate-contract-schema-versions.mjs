@@ -165,4 +165,3 @@ function assertWireFields(value, path, allowEmpty) {
       `contracts.appEmbeddedBridgeTiming.wireShapes.${path} contains an invalid field`);
   }
 }
-

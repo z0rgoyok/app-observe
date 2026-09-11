@@ -142,4 +142,3 @@ async function readBufferedResponse(
   }
   return { status: res.statusCode ?? 0, body };
 }
-

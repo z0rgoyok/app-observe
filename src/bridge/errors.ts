@@ -45,4 +45,3 @@ export class BridgeEnvelopeError extends Error {
     this.name = 'BridgeEnvelopeError';
   }
 }
-

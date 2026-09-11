@@ -156,4 +156,3 @@ export interface EmbeddedBridgeClient {
 export interface UiCondition extends Condition<QueryObservation> {
   readonly __query: { kind: ObservationKind; value: string; match: 'exact' | 'contains' };
 }
-

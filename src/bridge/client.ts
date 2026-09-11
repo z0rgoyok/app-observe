@@ -466,4 +466,3 @@ function isAvailabilityError(error: unknown): boolean {
       error.status === 504)
   );
 }
-

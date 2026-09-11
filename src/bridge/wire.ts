@@ -159,4 +159,3 @@ export function actionResult(body: Record<string, unknown>, action: string): Tap
     stopReason,
   };
 }
-
