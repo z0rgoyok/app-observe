@@ -1,0 +1,7 @@
+dist/
+node_modules/
+.artifacts/
+*.tsbuildinfo
+.DS_Store
+coverage/
+npm-debug.log*
