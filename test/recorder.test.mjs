@@ -58,7 +58,7 @@ test('forwarding: status/body/дубли заголовков доходят д�
 });
 
 test('POST: тело запроса целиком доходит до upstream и в Exchange', async () => {
-  const upstream = await startUpstream(async ({ req, res, body }) => {
+  const upstream = await startUpstream(async ({ res, body }) => {
     assert.equal(body.toString('utf8'), '{"hello":"world"}');
     jsonResponse(res, 201, { received: body.toString('utf8') });
   });

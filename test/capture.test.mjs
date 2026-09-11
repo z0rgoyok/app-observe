@@ -140,7 +140,7 @@ test('watermark: запрос, начатый до регистрации watche
 });
 
 test('watch: повторные запросы одного endpoint — разные requestId и рост sequence', async () => {
-  const upstream = await startUpstream(async ({ req, res, body }) => {
+  const upstream = await startUpstream(async ({ res, body }) => {
     const payload = JSON.parse(body.toString('utf8'));
     jsonResponse(res, 200, { got: payload.tag });
   });

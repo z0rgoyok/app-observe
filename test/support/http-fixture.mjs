@@ -81,7 +81,7 @@ export async function requestThroughProxy({ proxy, method = 'GET', target, heade
 
 export async function rawRequest(port, method, path, headers = {}, body = null) {
   const chunks = [];
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const req = http.request({ host: '127.0.0.1', port, method, path, headers });
     req.on('response', (res) => {
       res.on('data', (chunk) => chunks.push(chunk));
@@ -128,7 +128,7 @@ export async function waitForServer(port) {
   throw new Error(`server on ${port} did not start`);
 }
 
-export async function startSlowUpstream({ onRequest, headersSent, bodyChunks }) {
+export async function startSlowUpstream({ onRequest, headersSent }) {
   const server = http.createServer((req, res) => {
     req.resume();
     onRequest?.(req);

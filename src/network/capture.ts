@@ -333,7 +333,7 @@ function queryEquals(
     for (const [key, value] of expected) expectedParams.append(key, value);
   } else {
     for (const [key, rawValue] of Object.entries(expected)) {
-      for (const value of Array.isArray(rawValue) ? rawValue : [rawValue]) {
+      for (const value of typeof rawValue === 'string' ? [rawValue] : rawValue) {
         expectedParams.append(key, value);
       }
     }
