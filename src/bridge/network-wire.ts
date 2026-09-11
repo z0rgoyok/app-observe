@@ -1,9 +1,9 @@
-import { BridgeProtocolStateError } from './bridge-network-types.js';
+import { BridgeProtocolStateError } from './network-types.js';
 import type {
   NetworkAuthority, NetworkBindingState, NetworkReceipt, NetworkRoute,
   NetworkSessionBinding, StartBarrierActivationInfo, StartBarrierState,
   StartBarrierStatus,
-} from './bridge-network-types.js';
+} from './network-types.js';
 
 function requiredString(body: Record<string, unknown>, key: string): string {
   const value = body[key];

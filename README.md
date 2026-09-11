@@ -8,7 +8,29 @@
 .
   .                  network recorder + capture/watch + exchange/body/error types
   ./ui               generic condition waitFor + one-shot act
-  ./embedded-bridge  optional HTTP UI adapter for pinned embedded bridge protocol 17
+  ./embedded-bridge  optional HTTP UI adapter for pinned embedded bridge protocol 18
+```
+
+## Структура
+
+```text
+src/
+  index.ts             публичный API записи HTTP
+  ui.ts                ожидание условий и выполнение действий
+  embedded-bridge.ts   публичный API bridge
+  network/             запись HTTP, capture, тела запросов и ответов
+  bridge/              клиент Flutter bridge
+    client.ts          операции клиента и проверка сессии
+    transport.ts       HTTP-запросы, таймауты и чтение ответов
+    wire.ts            разбор ответов и сопоставление UI-узлов
+    types.ts           типы публичного API
+    errors.ts          ошибки клиента
+    network*.ts        привязка сети и активация приложения
+  internal/            общий механизм deadline
+packages/
+  flutter-embedded-bridge/  Flutter-пакет для приложения
+contracts/             контракт bridge и тестовые данные
+scripts/               генерация контракта
 ```
 
 ## Состав и окружение
@@ -144,7 +166,7 @@ satisfied(value): boolean }` — локальные JS callbacks, ничего �
 import { createEmbeddedBridgeClient } from 'app-observe/embedded-bridge';
 import { waitFor, act } from 'app-observe/ui';
 
-const bridge = createEmbeddedBridgeClient({ url, expectedBridgeInstanceId?, protocolVersion: '17' });
+const bridge = createEmbeddedBridgeClient({ url, expectedBridgeInstanceId?, protocolVersion: '18' });
 await bridge.waitHealth({ timeoutMs: config.startupBudgetMs, signal });
 const prepared = await bridge.prepareNetwork({
   authority: fixtureAuthority,        // run/binding/proxyInstance ids
@@ -165,7 +187,7 @@ await act(() => bridge.tap({ kind: 'testTag', value: 'example.open' }), {
   bootstrap: `health`/`waitHealth`, read-only `preflight`, `prepareNetwork`
   (register→quiesce→bind), `activate` (start barrier), плюс UI: `snapshot`,
   `text`/`contentDescription`/`testTag`/`anyOf` условия, `tap`.
-- Контракт — pinned protocol 17; envelope `bridgeInstanceId` сверяется на
+- Контракт — pinned protocol 18; envelope `bridgeInstanceId` сверяется на
   каждом ответе; смена instance прерывает flow (`BridgeInstanceMismatchError`),
   новый client создаёт caller явно. Чужой authority/binding не
   перехватывается (`BridgeForeignBindingError`); mutation response потерян —
@@ -212,3 +234,40 @@ fresh loopback портах: raw bytes/дубли заголовков, ошиб
 гонки/watermark/overflow, generic UI на фейковом условии, bridge-адаптер на
 fake pinned wire. Stand-in PASS не означает PASS реального приложения: для
 actual-app проверок нужен consumer runtime с настоящим Flutter-запросом.
+
+
+## Flutter bridge
+
+The app-side package lives in `packages/flutter-embedded-bridge` (0.7.0,
+protocol 18). Imported from Pots commit
+`30ee69fc056c65542874d94d9e7bb95482388ef2`; the Dart package name remains
+`scenario_runner_flutter_embedded_bridge` to preserve application imports.
+See [integration instructions](packages/flutter-embedded-bridge/README.md).
+
+```yaml
+dev_dependencies:
+  scenario_runner_flutter_embedded_bridge:
+    git:
+      url: git@github.com:z0rgoyok/app-observe.git
+      path: packages/flutter-embedded-bridge
+      ref: main # Pin a reviewed commit in application dependencies.
+```
+
+```ts
+await bridge.setTextSelector({ kind: 'testTag', value: 'profile.name' }, 'Alex');
+```
+
+Verification:
+
+```sh
+npm run quality
+cd packages/flutter-embedded-bridge
+flutter pub get
+flutter analyze
+flutter test
+```
+
+`contracts/manifest.json` owns the bridge payload contract. Regenerate with
+`node scripts/generate-contract-schema-versions.mjs`; `npm run contracts:check`
+checks that the generated Dart file matches. The matcher fixtures are stored
+in `contracts/ui-observation-matcher.contract.json`.

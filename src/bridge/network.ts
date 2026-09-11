@@ -1,26 +1,26 @@
-export * from './bridge-network-types.js';
+export * from './network-types.js';
 export {
   networkReceiptFromWire, startBarrierStatusFromWire,
   validateNetworkAuthority, validateSessionBinding,
-} from './bridge-network-wire.js';
+} from './network-wire.js';
 
 import {
   BridgeForeignBindingError, BridgePartialReceiptError,
   BridgePreconditionError, BridgeProtocolStateError, BridgeTerminalStateError,
-} from './bridge-network-types.js';
+} from './network-types.js';
 import type {
   BindingActivationProof, BridgeNetworkStatusResult, BridgeWireTransport,
   NetworkAuthority, NetworkReceipt, NetworkRoute, NetworkSessionBinding,
   PreflightExpectations, PreparedNetwork, StartBarrierActivationInfo,
-} from './bridge-network-types.js';
+} from './network-types.js';
 import {
   activationEqual, networkReceiptFromWire, startBarrierStatusFromWire,
   validateNetworkAuthority, validateSessionBinding,
-} from './bridge-network-wire.js';
+} from './network-wire.js';
 import {
   assertActivationProof, assertExistingActivation, assertExpectations,
   assertPreparationState, assertPreparedNetwork, bindingMatches,
-} from './bridge-network-checks.js';
+} from './network-checks.js';
 
 /**
  * Bounded protocol implementation. Экземпляр не делает I/O на создании;

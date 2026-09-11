@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "contracts": {
+    "appEmbeddedBridgeTiming": {
+      "schemaVersion": 4,
+      "protocolVersion": "18",
+      "timerCapacityMillis": 2147483647,
+      "requestAdmissionDefaultMillis": 3000,
+      "responseTransmissionReserveMillis": 100,
+      "payloadPolicy": {
+        "maximumSerializedScreenModelBytes": 524288,
+        "maximumSerializedResponseBytes": 1048576,
+        "maximumScreenModelNodes": 2048,
+        "maximumScreenModelDepth": 256,
+        "maximumChildrenPerNode": 512,
+        "maximumTextSpansPerNode": 512,
+        "maximumTotalTextSpans": 4096,
+        "maximumStateEntriesPerNode": 64,
+        "maximumTotalStateEntries": 4096,
+        "maximumStringCodeUnits": 32768,
+        "maximumStringUtf8Bytes": 65536,
+        "maximumTotalStringUtf8Bytes": 524288,
+        "maximumJsonValues": 100000,
+        "maximumJsonContainerEntries": 4096,
+        "jsonFramingDepthPerScreenNode": 2,
+        "jsonFramingDepthOverhead": 16
+      },
+      "payloadPolicyReasonCodes": {
+        "screenModelNodeCount": "screen-model-node-count",
+        "screenModelDepth": "screen-model-depth",
+        "screenModelChildrenPerNode": "screen-model-children-per-node",
+        "screenModelTextSpansPerNode": "screen-model-text-spans-per-node",
+        "screenModelTotalTextSpans": "screen-model-total-text-spans",
+        "screenModelStateEntriesPerNode": "screen-model-state-entries-per-node",
+        "screenModelTotalStateEntries": "screen-model-total-state-entries",
+        "matchedScreenNodeCount": "matched-screen-node-count",
+        "matchedScreenNodeStateEntries": "matched-screen-node-state-entries",
+        "matchedScreenNodeTotalStateEntries": "matched-screen-node-total-state-entries",
+        "serializedScreenModelBytes": "serialized-screen-model-bytes",
+        "screenModelBuildNodeCount": "screen-model-build-node-count",
+        "responseJsonValueCount": "response-json-value-count",
+        "responseJsonDepth": "response-json-depth",
+        "responseJsonObjectEntries": "response-json-object-entries",
+        "responseJsonArrayEntries": "response-json-array-entries",
+        "responseJsonValueType": "response-json-value-type",
+        "payloadTotalStringUtf8Bytes": "payload-total-string-utf-8-bytes",
+        "payloadStringCodeUnits": "payload-string-code-units",
+        "payloadStringUtf8Bytes": "payload-string-utf-8-bytes",
+        "serializedResponseBytes": "serialized-response-bytes"
+      },
+      "wireShapes": {
+        "networkBindingAuthority": {
+          "requiredFields": [
+            "runId",
+            "bindingId",
+            "proxyInstanceId"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingRoute": {
+          "requiredFields": [
+            "host",
+            "port"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingSession": {
+          "requiredFields": [
+            "proxyInstanceId",
+            "sessionId",
+            "leaseId",
+            "fencingToken",
+            "activationId"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingStatusRequest": {
+          "requiredFields": [
+            "timeoutMs",
+            "expectedBridgeInstanceId"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingRegisterRequest": {
+          "requiredFields": [
+            "timeoutMs",
+            "expectedBridgeInstanceId",
+            "authority",
+            "ttlMs"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingRenewRequest": {
+          "requiredFields": [
+            "timeoutMs",
+            "expectedBridgeInstanceId",
+            "authority",
+            "targetLocalFencingEpoch",
+            "ttlMs"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingMutationRequest": {
+          "requiredFields": [
+            "timeoutMs",
+            "expectedBridgeInstanceId",
+            "authority",
+            "targetLocalFencingEpoch",
+            "expectedRouteRevision"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingBindRequest": {
+          "requiredFields": [
+            "timeoutMs",
+            "expectedBridgeInstanceId",
+            "authority",
+            "targetLocalFencingEpoch",
+            "expectedRouteRevision",
+            "route",
+            "sessionBinding"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingReceiptPayload": {
+          "requiredFields": [
+            "protocol",
+            "operation",
+            "ready",
+            "state",
+            "authority",
+            "targetLocalFencingEpoch",
+            "routeRevision",
+            "leaseRevision",
+            "leaseRemainingMs",
+            "route",
+            "sessionBinding",
+            "transitionHash",
+            "tombstone"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingReceipt": {
+          "requiredFields": [
+            "protocol",
+            "operation",
+            "ready",
+            "state",
+            "authority",
+            "targetLocalFencingEpoch",
+            "routeRevision",
+            "leaseRevision",
+            "leaseRemainingMs",
+            "route",
+            "sessionBinding",
+            "transitionHash",
+            "tombstone",
+            "backend",
+            "modelLevel",
+            "scope",
+            "bridgeInstanceId"
+          ],
+          "optionalFields": []
+        },
+        "networkBindingTombstone": {
+          "requiredFields": [
+            "authority",
+            "targetLocalFencingEpoch",
+            "sessionBinding",
+            "cause",
+            "routeRevision",
+            "transitionHash"
+          ],
+          "optionalFields": [
+            "restoreFailure"
+          ]
+        }
+      },
+      "requestWireShapes": {
+        "/runtime-network/status": "networkBindingStatusRequest",
+        "/runtime-network/register": "networkBindingRegisterRequest",
+        "/runtime-network/renew": "networkBindingRenewRequest",
+        "/runtime-network/quiesce": "networkBindingMutationRequest",
+        "/runtime-network/bind": "networkBindingBindRequest",
+        "/runtime-network/terminal-quiesce": "networkBindingMutationRequest",
+        "/runtime-network/restore": "networkBindingMutationRequest"
+      }
+    }
+  }
+}

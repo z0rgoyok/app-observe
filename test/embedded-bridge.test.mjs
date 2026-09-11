@@ -1,5 +1,5 @@
 /**
- * embedded-bridge adapter: wire-контракт pinned protocol 17 через fake bridge
+ * embedded-bridge adapter: wire-контракт pinned protocol 18 через fake bridge
  * (локальный HTTP сервер с тем же envelope/ошибками). Реальный bridge/Pots
  * runtime не запускается.
  */
@@ -48,9 +48,9 @@ function node(overrides = {}) {
 }
 
 /** Fake bridge: /health, /snapshot, /observe, /tap-selector. */
-async function startFakeBridge({ onObserve, tapResult, protocolVersion = '17', mutableInstance = null }) {
+async function startFakeBridge({ onObserve, tapResult, protocolVersion = '18', mutableInstance = null }) {
   let currentInstance = INSTANCE;
-  const seen = { observes: [], taps: [], snapshots: 0 };
+  const seen = { observes: [], taps: [], textWrites: [], snapshots: 0 };
   const server = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -126,8 +126,8 @@ async function startFakeBridge({ onObserve, tapResult, protocolVersion = '17', m
       reply(200, { capturedAtEpochMs: 2, screenId: 'screen-1', source: 'semantics', projections });
       return;
     }
-    if (req.url === '/tap-selector') {
-      seen.taps.push(payload);
+    if (req.url === '/tap-selector' || req.url === '/set-text-selector') {
+      (req.url === '/tap-selector' ? seen.taps : seen.textWrites).push(payload);
       const result = tapResult ?? { status: 'success', stopReason: null, attempts: 1 };
       if (result.status === 'success') {
         reply(200, {
@@ -174,7 +174,7 @@ test('health: валидирует protocolVersion и фиксирует instanc
   try {
     const ui = createEmbeddedBridgeClient({ url: fake.url, expectedBridgeInstanceId: INSTANCE });
     const health = await ui.health();
-    assert.equal(health.protocolVersion, '17');
+    assert.equal(health.protocolVersion, '18');
     assert.equal(health.bridgeInstanceId, INSTANCE);
   } finally {
     await fake.close();
@@ -396,4 +396,26 @@ test('envelope-ошибка: /snapshot без snapshot.root → BridgeEnvelopeEr
   } finally {
     await new Promise((done) => server.close(() => done()));
   }
+});
+
+
+test('setTextSelector sends selector and exact text; rejects failed action', async () => {
+  const selector = { kind: 'testTag', value: 'name' };
+  for (const text of ['Привет\nworld', '']) {
+    const fake = await startFakeBridge({});
+    try {
+      const bridge = createEmbeddedBridgeClient({ url: fake.url, expectedBridgeInstanceId: INSTANCE });
+      assert.equal((await bridge.setTextSelector(selector, text)).matchedCount, 1);
+      assert.equal(fake.seen.textWrites.length, 1);
+      assert.deepEqual(fake.seen.textWrites[0].selector, selector);
+      assert.equal(fake.seen.textWrites[0].text, text);
+      assert.equal(fake.seen.taps.length, 0);
+    } finally { await fake.close(); }
+  }
+  const fake = await startFakeBridge({ tapResult: { status: 'failed', stopReason: 'not-editable' } });
+  try {
+    const bridge = createEmbeddedBridgeClient({ url: fake.url, expectedBridgeInstanceId: INSTANCE });
+    await assert.rejects(bridge.setTextSelector(selector, 'x'), error =>
+      error instanceof BridgeActionError && error.stopReason === 'not-editable');
+  } finally { await fake.close(); }
 });

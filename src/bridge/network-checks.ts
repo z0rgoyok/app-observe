@@ -1,14 +1,14 @@
 import {
   BridgeAlreadyActivatedError, BridgeForeignBindingError,
   BridgePartialReceiptError, BridgePreconditionError,
-} from './bridge-network-types.js';
+} from './network-types.js';
 import type {
   BridgeNetworkStatusResult, NetworkReceipt, PreflightExpectations,
   PreparedNetwork, StartBarrierActivationInfo,
-} from './bridge-network-types.js';
+} from './network-types.js';
 import {
   activationEqual, authorityEqual, routeEqual, sessionBindingEqual,
-} from './bridge-network-wire.js';
+} from './network-wire.js';
 
 function assertOptionalMatch<T>(
   actual: T | null,

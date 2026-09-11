@@ -5,3 +5,8 @@ node_modules/
 .DS_Store
 coverage/
 npm-debug.log*
+
+.dart_tool/
+.flutter-plugins-dependencies
+build/
+packages/**/pubspec.lock

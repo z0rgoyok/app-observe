@@ -32,9 +32,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
-    "quality": "npm run typecheck && npm run lint && npm test",
+    "quality": "npm run contracts:check && npm run typecheck && npm run lint && npm test",
     "pretest": "npm run build",
-    "test": "node --test --test-concurrency=1 test/*.test.mjs"
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "contracts:check": "node scripts/generate-contract-schema-versions.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

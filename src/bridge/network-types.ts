@@ -1,5 +1,5 @@
 /**
- * Bounded bridge network protocol (pinned protocol 17): typed status/register/
+ * Bounded bridge network protocol (pinned protocol 18): typed status/register/
  * quiesce/bind/start-barrier activate поверх общего wire transport.
  *
  * Модуль не владеет fetch/envelope: transport внедряется клиентом. Никаких

@@ -1,5 +1,5 @@
 /**
- * bridge-network protocol: полный stateful fake bridge (pinned protocol 17
+ * bridge-network protocol: полный stateful fake bridge (pinned protocol 18
  * wire). Проверяются: порядок/поля запросов, epoch/revision, same-vs-foreign
  * binding, prepare не активирует barrier, ошибки/потерянные ответы mutation,
  * restart (новый instance), cancellation, import без I/O.
@@ -10,7 +10,7 @@ import http from 'node:http';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 
-import { BridgeNetworkProtocol } from '../dist/internal/bridge-network.js';
+import { BridgeNetworkProtocol } from '../dist/bridge/network.js';
 import {
   createEmbeddedBridgeClient,
   BridgePreconditionError,
@@ -71,7 +71,7 @@ function receipt({ operation, ready = true, state, authority = null, epoch = 0, 
  * Fake bridge: настоящий state machine (base→quiesced→bound; barrier
  * waiting→activated) поверх wire-эндпоинтов.
  */
-async function startStatefulBridge({ protocolVersion = '17', faults = {}, activationPolicy = 'allow', slowHealthMs = 0 } = {}) {
+async function startStatefulBridge({ protocolVersion = '18', faults = {}, activationPolicy = 'allow', slowHealthMs = 0 } = {}) {
   const state = {
     instanceId: INSTANCE,
     network: {
@@ -318,7 +318,7 @@ test('prepareNetwork: register→quiesce→bind с epoch/revision; barrier не 
   });
   try {
     const health = await client.health();
-    assert.equal(health.protocolVersion, '17');
+    assert.equal(health.protocolVersion, '18');
     const authority = makeAuthority();
     const session = makeSession(authority.proxyInstanceId);
     const prepared = await client.prepareNetwork({

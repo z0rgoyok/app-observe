@@ -1,0 +1,19 @@
+name: scenario_runner_flutter_embedded_bridge
+description: Debug-only Flutter app-side bridge for Scenario Runner screen models.
+version: 0.7.0
+publish_to: none
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  crypto: ^3.0.3
+  flutter:
+    sdk: flutter
+  meta: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.25.0

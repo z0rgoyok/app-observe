@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "id": "overlapping-kinds-and-whitespace",
+      "node": {
+        "text": "  Оформить \n заказ  ",
+        "contentDescription": "Корзина покупателя",
+        "testTag": "checkoutButton",
+        "resourceId": "ru.fixprice:id/checkout",
+        "clickable": true
+      },
+      "queries": [
+        {
+          "id": "text-normalized-exact",
+          "kind": "text",
+          "value": "Оформить заказ",
+          "match": "exact",
+          "normalizeWhitespace": true
+        },
+        {
+          "id": "text-raw-exact",
+          "kind": "text",
+          "value": "Оформить заказ",
+          "match": "exact",
+          "normalizeWhitespace": false
+        },
+        {
+          "id": "text-normalized-contains",
+          "kind": "text",
+          "value": "формить заказ",
+          "match": "contains",
+          "normalizeWhitespace": true
+        },
+        {
+          "id": "content-description-exact",
+          "kind": "contentDescription",
+          "value": "Корзина покупателя",
+          "match": "exact",
+          "normalizeWhitespace": false
+        },
+        {
+          "id": "test-tag-exact",
+          "kind": "testTag",
+          "value": "checkoutButton",
+          "match": "exact",
+          "normalizeWhitespace": false
+        },
+        {
+          "id": "resource-id-exact",
+          "kind": "resourceId",
+          "value": "ru.fixprice:id/checkout",
+          "match": "exact",
+          "normalizeWhitespace": false
+        },
+        {
+          "id": "clickable-exact",
+          "kind": "clickable",
+          "value": "true",
+          "match": "exact",
+          "normalizeWhitespace": false
+        },
+        {
+          "id": "clickable-contains",
+          "kind": "clickable",
+          "value": "ru",
+          "match": "contains",
+          "normalizeWhitespace": false
+        },
+        {
+          "id": "missing-text",
+          "kind": "text",
+          "value": "Оплатить",
+          "match": "contains",
+          "normalizeWhitespace": true
+        }
+      ],
+      "expectedRuntimeMatchedQueryIds": [
+        "text-normalized-exact",
+        "text-normalized-contains",
+        "content-description-exact",
+        "test-tag-exact",
+        "resource-id-exact",
+        "clickable-exact",
+        "clickable-contains"
+      ],
+      "expectedBridgeMatcherQueryIds": [
+        "text-normalized-exact",
+        "text-normalized-contains",
+        "content-description-exact",
+        "test-tag-exact",
+        "clickable-exact",
+        "clickable-contains"
+      ],
+      "unsupportedProviderKinds": [
+        "resourceId"
+      ]
+    },
+    {
+      "id": "false-clickability-and-empty-fields",
+      "node": {
+        "text": "Недоступно",
+        "contentDescription": null,
+        "testTag": null,
+        "resourceId": null,
+        "clickable": false
+      },
+      "queries": [
+        {
+          "id": "clickable-false",
+          "kind": "clickable",
+          "value": "false",
+          "match": "exact",
+          "normalizeWhitespace": false
+        },
+        {
+          "id": "missing-content-description",
+          "kind": "contentDescription",
+          "value": "Недоступно",
+          "match": "exact",
+          "normalizeWhitespace": true
+        }
+      ],
+      "expectedRuntimeMatchedQueryIds": [
+        "clickable-false"
+      ],
+      "expectedBridgeMatcherQueryIds": [
+        "clickable-false"
+      ],
+      "unsupportedProviderKinds": []
+    }
+  ]
+}
