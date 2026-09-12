@@ -1,256 +1,193 @@
 # app-observe
 
-[Карта файлов репозитория](FILE_MAP.md)
+Сценарии на JavaScript/TypeScript для проверки приложения: **найти элемент по тегу,
+нажать, дождаться нужного экрана и проверить HTTP-запрос, который отправило приложение**.
 
-Лёгкий локальный observer для тестов, которые проверяют **реальные HTTP-обмены
-приложения** и **отдельные UI-условия**. Тестовый runner получает обычные Promise и значения. Никаких lifecycle-действий
-на импорте: listener стартует явным вызовом `startRecorder`.
+В составе библиотеки — Node-клиент, локальный HTTP-recorder и Flutter bridge,
+который встраивается в debug/profile-сборку приложения.
 
-```
-.
-  .                  network recorder + capture/watch + exchange/body/error types
-  ./ui               generic condition waitFor + one-shot act
-  ./embedded-bridge  optional HTTP UI adapter for pinned embedded bridge protocol 18
-```
+[Подключение](#подключение) · [Запускаемые примеры](#запускаемые-примеры) ·
+[Справочник API](docs/api.md) · [Карта файлов](FILE_MAP.md)
 
-## Структура
+## 1. Нажать кнопку и дождаться списка
 
-```text
-src/
-  index.ts             публичная запись HTTP
-  ui.ts                публичные UI-условия и действия
-  embedded-bridge.ts   публичное управление bridge
-  domain/              модели, интерфейсы и ошибки
-  application/         операции bridge, запись и ожидания UI
-  infrastructure/      HTTP-транспорт, пересылка, чтение тел и ответов
-  protocol/generated/  DTO TypeScript из OpenAPI
-  shared/              общий deadline и отмена
-packages/flutter-embedded-bridge/lib/
-  scenario_runner_flutter_bridge.dart  публичный импорт Flutter
-  src/
-    domain/            модель экрана, интерфейс провайдера, бюджет и ошибки
-    application/       сетевая привязка, активация и действия по селекторам
-    infrastructure/    адаптеры Flutter, HTTP и dart:io
-    protocol/          протокол и сгенерированные DTO/константы
-    runtime/           запуск и жизненный цикл компонентов
-contracts/             OpenAPI и ограничения ресурсов
-scripts/               сборка и генерация
-```
-
-В каждой папке есть `FILE_MAP.md` с назначением файлов и переходами по слоям.
-Node-тесты сгруппированы по `bridge`, `network`, `ui`; Flutter-тесты — по слоям.
-Сборка очищает `dist`, чтобы после переносов сохранялись только актуальные модули.
-
-## Состав и окружение
-
-- Runtime: Node `>=26` (ESM). Проверено на Node v26.7.0 / npm 12.0.2.
-- Runtime-зависимостей нет — только Node built-ins (`http`, `stream`, `crypto`,
-  `zlib`, таймеры/fetch). Dev-зависимости: TypeScript и @types/node (lockfile).
-- Сборка: `npm run typecheck`, `npm run build` (ESM JS + `.d.ts` в `dist/`),
-  `npm test` (node:test; перед тестами выполняется build). Vitest не используется
-  — тесты framework на `node:test` доказывают независимость от test runner.
-
-## Быстрый старт
-
-```ts
-import { startRecorder } from 'app-observe';
-import { waitFor, act } from 'app-observe/ui';
-
-const net = await startRecorder({
-  upstream: new URL('http://127.0.0.1:8080'), // allowlisted local upstream
-});
-try {
-  // Приложение/клиент направляется на net.route (host/port listener'а).
-  const exchange = await net.capture(
-    { method: 'GET', pathname: '/api/items' },
-    async () => {
-      await triggerApplicationAction(); // реальное действие, не fetch теста
-    },
-  );
-  if (exchange.outcome !== 'response') throw exchange.failure;
-  console.log(exchange.response.status, exchange.response.body.json());
-} finally {
-  await net.close(); // закрывает только собственные ресурсы
-}
-```
-
-Локальное подключение пакета (development link, без публикации):
-
-```sh
-cd <consumer-project> && npm install --no-save --package-lock=false \
-  --ignore-scripts --install-links=false <app-observe-root>
-```
-
-Абсолютный путь ссылки не сохраняется в package.json/lock; сборка framework
-выполняется отдельно (`npm run build`), lifecycle-хуков установка не запускает.
-
-## Три entrypoints
-
-### `.` — network
-
-```ts
-const net = await startRecorder({ upstream, limits? });
-net.route;      // { host, port } для внешнего приложения/прокси-настройки
-net.identity;   // { runId, proxyInstanceId } — локальная identity recorder'а
-net.capture(matcher, action, { timeoutMs?, signal? }): Promise<Exchange>;
-net.watch(matcher): { next(options?), close() };
-await net.close();
-```
-
-- `capture` регистрирует observer **до** action, выполняет action ровно один
-  раз, снимает подписку в finally. Ошибка action — `ActionError`, сеть не
-  повторяется. HTTP 4xx/5xx и транспортный исход — значение `Exchange`, а не
-  rejected Promise.
-- `watch` регистрируется синхронно (быстрый ответ между action и `next()` не
-  теряется); каждый watcher получает каждый terminal exchange не более одного
-  раза; watchers не крадут события друг у друга. На teardown закрывайте
-  забытые watchers (`close()`).
-- Matcher: exact `method`/`pathname`, optional exact `query`, чистый
-  `predicate` по копии запроса. Status по умолчанию не фильтруется: неожиданный
-  500 должен быть разобран тестом, а не превращён в timeout. Запрос, начатый
-  до регистрации watcher, исключён (watermark).
-- События: request-start и terminal sequence, requestId связывает
-  request/response/failure. При параллельных запросах terminal order может
-  отличаться от start order — сравнивайте `requestId`/предметные параметры.
-- Deadline/AbortSignal отменяют только ожидание; запрос приложения не
-  отменяется. `net.close()` — bounded drain, остаточные обмены получают
-  `outcome: 'aborted'` c `failure.code: 'recorder-closed'`.
-
-`Exchange`:
-
-```ts
-{
-  runId, proxyInstanceId, requestId,
-  request: { startedSequence, method, url, headers: HeaderLine[], body: CapturedBody },
-  response?: { status, headers, body },           // только upstream response
-  outcome: 'response' | 'transport-error' | 'aborted',
-  failure?: { source: 'proxy-upstream' | 'client-proxy', phase, code, message },
-  downstream: { origin: 'upstream' | 'proxy', status?, completed },
-}
-```
-
-- `outcome: 'response'` = полный upstream response (не бизнес-успех).
-- Upstream 502: `response.status = 502`, `outcome: 'response'`. Synthetic proxy
-  502 (upstream недоступен): `response` отсутствует, `failure` заполнена,
-  `downstream.origin: 'proxy'`.
-- Сбой после upstream headers: `response` metadata + partial body +
-  `failure.phase: 'response'`.
-- `CapturedBody`: bounded raw bytes; `bytes()` — копия; `text()`/`json<T>()` —
-  декодирование на копии с отдельными ошибками: `BodyUnavailableError`
-  (truncated/partial), `EmptyBodyError` (204/HEAD/пустое тело), `JsonParseError`
-  (invalid JSON c bounded excerpt; status/headers/raw сохраняются),
-  `UnsupportedEncodingError`, `DecodeLimitExceededError`. gzip/deflate/br
-  декодируются через zlib с отдельным лимитом; forwarding всегда передаёт
-  исходные encoding/bytes.
-
-Границы по умолчанию (конфигурируются в `limits` при старте recorder, не в
-assertion): 1 MiB raw capture на тело, 16 MiB суммарного retained evidence,
-128 queued terminals на watcher, 16 watchers, 64 активных соединения, 4 MiB
-декодированного тела, 64 KiB заголовков сообщения. Превышение capture budget не
-останавливает forwarding; превышение admission (активные соединения/watchers/
-очередь) даёт явную ошибку ресурса (`admission-overflow`, `WatcherLimitError`,
-`CaptureOverflowError`), а не тихий пропуск.
-
-### `./ui` — generic условия
-
-```ts
-import { waitFor, act } from 'app-observe/ui';
-
-await waitFor(condition, { timeoutMs?, signal? });
-const { value, priorSatisfied } = await act(action, { until: condition });
-```
-
-`Condition<T>` = `{ description, read(context): Promise<T>|T,
-satisfied(value): boolean }` — локальные JS callbacks, ничего не отправляется
-в приложение. Немедленная первая проверка, bounded polling до единого deadline
-(бюджет не перезапускается на каждом poll). `act` вызывает action ровно один
-раз; `priorSatisfied` фиксирует, было ли условие выполнено до action (исходное
-состояние не выдаётся за доказательство перехода). Ошибка action —
-`ActionFailedError`.
-
-### `./embedded-bridge` — полный bridge client (UI + bootstrap)
+В приложении открыта главная страница. Кнопка каталога имеет тег `catalog.open`,
+а загруженный список товаров — `catalog.list`. В Flutter эти теги задаются через
+`key: const ValueKey('catalog.open')` и `key: const ValueKey('catalog.list')`.
+Bridge уже запущен и доступен на `127.0.0.1:8798`.
 
 ```ts
 import { createEmbeddedBridgeClient } from 'app-observe/embedded-bridge';
-import { waitFor, act } from 'app-observe/ui';
+import { act } from 'app-observe/ui';
 
-const bridge = createEmbeddedBridgeClient({ url, expectedBridgeInstanceId?, protocolVersion: '18' });
-await bridge.waitHealth({ timeoutMs: config.startupBudgetMs, signal });
-const prepared = await bridge.prepareNetwork({
-  authority: fixtureAuthority,        // run/binding/proxyInstance ids
-  route: net.route,                   // адрес recorder (app-observe '.')
-  sessionBinding: fixtureBinding,     // локальная fixture session (не Pots)
-  ttlMs: config.bindingTtlMs,
-});
-const exchange = await net.capture(requestMatcher, async () => {
-  await bridge.activate({ prepared, baselineId, adapterId, mappingDigest });
-});
-await waitFor(bridge.text('Ready'), { timeoutMs: 5000 });
-await act(() => bridge.tap({ kind: 'testTag', value: 'example.open' }), {
-  until: bridge.text('Details'),
+const app = createEmbeddedBridgeClient({ url: 'http://127.0.0.1:8798' });
+await app.waitHealth({ timeoutMs: 5000 });
+
+await act(async () => {
+  await app.tap({ kind: 'testTag', value: 'catalog.open' });
+}, {
+  until: app.testTag('catalog.list', { visible: true, unique: true }),
+  timeoutMs: 5000,
 });
 ```
 
-- Один client владеет wire transport/envelope-валидацией и UI и network
-  bootstrap: `health`/`waitHealth`, read-only `preflight`, `prepareNetwork`
-  (register→quiesce→bind), `activate` (start barrier), плюс UI: `snapshot`,
-  `text`/`contentDescription`/`testTag`/`anyOf` условия, `tap`.
-- Контракт — pinned protocol 18; envelope `bridgeInstanceId` сверяется на
-  каждом ответе; смена instance прерывает flow (`BridgeInstanceMismatchError`),
-  новый client создаёт caller явно. Чужой authority/binding не
-  перехватывается (`BridgeForeignBindingError`); mutation response потерян —
-  `BridgePartialReceiptError` с последним подтверждённым receipt, без
-  автоматического повтора/rollback. `activate` уже activated тем же
-  mapping — proof без mutation; чужим — `BridgeAlreadyActivatedError`.
-- `prepareNetwork` никогда не снимает barrier; `activate` разрешает старт уже
-  запущенной сборки через её barrier и **не запускает app/process**.
-- Parser валидирует envelope и читает дерево из `snapshot.root`. Условия:
-  `text`/`contentDescription`/`testTag` c `match`, `visible`, `unique`;
-  `anyOf` — один batched `/observe`, ветки оцениваются по своим узлам.
-  `tap` успешен только при `status: 'success'`.
-- Никаких значений конкретного приложения в package: URL/authority/route/
-  session/baseline — параметры consumer. Фабрика не делает I/O на
-  import/создании.
+Что происходит:
 
-## Что не поддерживается (границы)
+1. `waitHealth` проверяет, что bridge приложения доступен и совместим с клиентом.
+2. `tap` находит кнопку по `ValueKey` и нажимает её один раз.
+3. `act` ждёт появления одного видимого элемента с тегом `catalog.list`.
+4. Сценарий продолжается, когда список появился. Если общий бюджет `act` в 5 секунд
+   истечёт раньше, сценарий получит ошибку таймаута.
 
-- CONNECT/HTTPS-туннели, WS/SSE и бесконечные streaming response — вне
-  HTTP/1.x loopback recorder; адрес вне allowlist отклоняется (`route-rejected`),
-  не маскируется под backend-ошибку.
-- Ошибки приложение→proxy до приёма headers и ошибки Dart-декодера/бизнес-кода
-  recording proxy не видит; отсутствие запроса — observation timeout, а не
-  доказанный transport error.
-- Browser-native network events и client-side pre-proxy hooks — отдельные
-  будущие адаптеры, здесь не реализованы.
-- Публикация/tarball/registry/release, поддержка старых Node-линий и
-  clean-install smoke не входят в текущий объём.
-- `net.close()` не останавливает приложение/backend и не трогает чужие
-  процессы; `net.identity` — локальная identity recorder'а, не receipt
-  внешней session.
+Так сценарий синхронизируется с интерфейсом через наблюдаемое состояние.
+Тег списка нужно ставить на виджет, который появляется после загрузки товаров.
+`visible: true` проверяет видимость, `unique: true` — единственность совпадения.
+Названия тегов выбирает приложение; их поиск не зависит от языка интерфейса.
 
-## Ограничение валидации (устройства)
+## 2. Нажать кнопку и проверить её HTTP-запрос
 
-Для проверок этого package **iPhone Simulator не используется** — не
-запускается, не управляется, к его bridge/runtime нет подключений. iPad
-допустим при необходимости, но текущие проверки — только Node tests на
-локальных HTTP/fake bridge fixtures. Никаких device/runtime gates.
+Теперь проверим, что открытие каталога отправило `GET /api/items`, backend вернул
+HTTP 200, а список появился на экране.
 
-## Тесты и evidence
+**Подготовка сети.** Recorder пересылает запросы одному backend. Создайте его
+с адресом этого backend:
 
-`npm test` поднимает локальные HTTP upstream/client (contract stand-in) на
-fresh loopback портах: raw bytes/дубли заголовков, ошибки, caps, chunked/HEAD,
-гонки/watermark/overflow, generic UI на фейковом условии, bridge-адаптер на
-fake pinned wire. Stand-in PASS не означает PASS реального приложения: для
-actual-app проверок нужен consumer runtime с настоящим Flutter-запросом.
+```ts
+import assert from 'node:assert/strict';
+import { startRecorder } from 'app-observe';
+import { waitFor } from 'app-observe/ui';
 
+const net = await startRecorder({ upstream: new URL('http://127.0.0.1:8080') });
+```
 
-## Flutter bridge
+Передайте `net.route` — `{ host, port }` — в настройку HTTP-клиента приложения.
+В изолированном Flutter-прогоне сетевой маршрут подготавливает владелец тестовой
+сессии через [prepareNetwork и activate](docs/api.md#подготовка-сети-и-запуск).
+`app` — клиент bridge из первого примера. Следующий фрагмент выполняется после
+подключения сети, с приложением на главной странице.
 
-The app-side package lives in `packages/flutter-embedded-bridge` (0.7.0,
-protocol 18). Imported from Pots commit
-`30ee69fc056c65542874d94d9e7bb95482388ef2`; the Dart package name remains
-`scenario_runner_flutter_embedded_bridge` to preserve application imports.
-See [integration instructions](packages/flutter-embedded-bridge/README.md).
+```ts
+try {
+  const exchange = await net.capture(
+    { method: 'GET', pathname: '/api/items' },
+    async () => {
+      await app.tap({ kind: 'testTag', value: 'catalog.open' });
+    },
+    { timeoutMs: 5000 },
+  );
+
+  assert.equal(exchange.outcome, 'response');
+  assert.ok(exchange.response);
+  assert.equal(exchange.response.status, 200);
+  console.log(exchange.response.body.json());
+
+  await waitFor(app.testTag('catalog.list', { visible: true, unique: true }), {
+    timeoutMs: 5000,
+  });
+} finally {
+  await net.close();
+}
+```
+
+`capture` включает наблюдение **до нажатия**, поэтому успевает записать быстрый
+ответ. Нажатие обрабатывает приложение, его HTTP-клиент отправляет запрос через
+recorder, и сценарий получает `exchange` с запросом и ответом. Затем `waitFor`
+подтверждает появление списка на экране. `finally` освобождает ресурсы recorder.
+
+```mermaid
+sequenceDiagram
+    participant T as Сценарий
+    participant A as Приложение
+    participant R as Recorder
+    participant B as Backend
+    T->>R: Начать capture
+    T->>A: Нажать catalog.open через bridge
+    A->>R: GET /api/items
+    R->>B: Переслать запрос
+    B-->>R: HTTP 200 + JSON
+    R-->>A: Передать ответ
+    R-->>T: Вернуть Exchange
+    T->>A: Дождаться catalog.list через bridge
+```
+
+## 3. Увидеть ошибку, исправить ввод и повторить действие
+
+Отдельный сценарий начинается на экране заказа с подготовленными `app` и `net`,
+как в предыдущем примере. У поля промокода тег `checkout.promo`, у кнопки отправки —
+`checkout.submit`, у сообщения об ошибке — `checkout.promo.error`, у подтверждения —
+`checkout.confirmed`.
+
+```ts
+try {
+  await app.setTextSelector({ kind: 'testTag', value: 'checkout.promo' }, 'EXPIRED');
+
+  const rejected = await net.capture(
+    { method: 'POST', pathname: '/api/orders' },
+    async () => { await app.tap({ kind: 'testTag', value: 'checkout.submit' }); },
+    { timeoutMs: 5000 },
+  );
+  assert.equal(rejected.outcome, 'response');
+  assert.ok(rejected.response);
+  assert.equal(rejected.response.status, 422);
+  await waitFor(app.testTag('checkout.promo.error', { visible: true, unique: true }), {
+    timeoutMs: 5000,
+  });
+
+  await app.setTextSelector({ kind: 'testTag', value: 'checkout.promo' }, 'BOOK10');
+
+  const accepted = await net.capture(
+    { method: 'POST', pathname: '/api/orders' },
+    async () => { await app.tap({ kind: 'testTag', value: 'checkout.submit' }); },
+    { timeoutMs: 5000 },
+  );
+  assert.equal(accepted.outcome, 'response');
+  assert.ok(accepted.response);
+  assert.equal(accepted.response.status, 201);
+  await waitFor(app.testTag('checkout.confirmed', { visible: true, unique: true }), {
+    timeoutMs: 5000,
+  });
+} finally {
+  await net.close();
+}
+```
+
+Сначала сценарий вводит `EXPIRED`, нажимает кнопку и проверяет HTTP 422 вместе
+с появлением ошибки на экране. Затем вводит `BOOK10`, снова нажимает кнопку и
+проверяет HTTP 201 вместе с подтверждением заказа.
+
+Обе отправки заданы явно. Каждый `capture` вызывает своё действие один раз.
+HTTP 422 считается полученным ответом (`outcome: 'response'`); результат заказа
+определяется статусом, данными ответа и состоянием интерфейса.
+
+## Подключение
+
+Node-часть требует **Node.js 26 или новее**. Пакет приватный; для локального
+подключения сначала соберите checkout:
+
+```sh
+git clone git@github.com:z0rgoyok/app-observe.git
+cd app-observe
+npm ci
+npm run build
+```
+
+Из соседнего проекта с тестами подключите каталог библиотеки:
+
+```sh
+npm install --no-save --package-lock=false --ignore-scripts --install-links=false ../app-observe
+```
+
+Путь предполагает, что оба проекта лежат в одной родительской папке.
+После изменения библиотеки обновляйте `dist` командой `npm run build`.
+
+| Импорт | Назначение |
+|---|---|
+| `app-observe` | `startRecorder`, `capture`, `watch`, данные HTTP-обменов. |
+| `app-observe/ui` | `waitFor` — дождаться условия; `act` — выполнить действие и дождаться условия. |
+| `app-observe/embedded-bridge` | Подключение к Flutter bridge, поиск по тегам, нажатия, ввод текста и настройка сети. |
+
+Flutter-пакет находится в [packages/flutter-embedded-bridge](packages/flutter-embedded-bridge/README.md).
+Для его подключения можно закрепить редакцию в `pubspec.yaml`:
 
 ```yaml
 dev_dependencies:
@@ -258,61 +195,52 @@ dev_dependencies:
     git:
       url: git@github.com:z0rgoyok/app-observe.git
       path: packages/flutter-embedded-bridge
-      ref: main # Pin a reviewed commit in application dependencies.
+      ref: ebfe1342a464c9517311ddacf932c5320b8a33cb
 ```
 
-```ts
-await bridge.setTextSelector({ kind: 'testTag', value: 'profile.name' }, 'Alex');
-```
+[Руководство Flutter bridge](packages/flutter-embedded-bridge/README.md#app-opt-in)
+описывает установку bootstrap, регистрацию сетевых клиентов и активацию приложения.
+Текущая версия пакета — 0.7.0, протокол — 18. Адрес bridge должен быть доступен
+из Node-процесса; для устройства может понадобиться перенаправление порта.
 
-Verification:
+## Запускаемые примеры
 
-```sh
-npm run quality
-cd packages/flutter-embedded-bridge
-flutter pub get
-flutter analyze
-flutter test
-```
+Для знакомства с HTTP-recorder и ожиданиями есть три самостоятельных Node-примера.
+Они поднимают локальные серверы и демонстрационные клиенты; состояние клиента
+представлено объектом в памяти. UI-сценарии с Flutter bridge показаны выше.
 
-`contracts/manifest.json` хранит ресурсные ограничения bridge. Примеры
-сопоставления UI-запросов находятся в `contracts/ui-observation-matcher.contract.json`.
+| Команда | Сценарий и код |
+|---|---|
+| `npm run example:catalog` | [Каталог](examples/01-catalog.mjs): запрос приложения, статус, JSON и полученные товары. |
+| `npm run example:checkout` | [Заказ](examples/02-checkout.mjs): неверный промокод, исправление, два ответа и состояние клиента. |
+| `npm run example:search` | [Поиск](examples/03-search-race.mjs): ответы приходят в обратном порядке, приложение сохраняет последнюю выдачу. |
 
-## Общие DTO: contract-first
+`npm run examples` запускает все три. В каждом файле видны код приложения,
+настройка маршрута и проверки. Общий запуск сервера вынесен в
+[examples/support/http-server.mjs](examples/support/http-server.mjs).
 
-[contracts/bridge.openapi.json](contracts/bridge.openapi.json) — источник версии
-протокола, запросов и ответов всех 18 HTTP-операций. Из него генерируются:
+## Контракт, проверки и структура
 
-- `src/protocol/generated/bridge-dtos.ts` — TypeScript DTO и соответствие маршрутов типам запросов/ответов;
-- `packages/flutter-embedded-bridge/lib/src/protocol/generated/bridge_dtos.dart` — Dart DTO с `fromJson`/`toJson`;
-- списки полей сетевого протокола в существующем Dart-файле контракта.
+[contracts/bridge.openapi.json](contracts/bridge.openapi.json) — общий контракт
+всех 18 HTTP-операций bridge. Из него генерируются
+[TypeScript DTO](src/protocol/generated/bridge-dtos.ts) и
+[Dart DTO](packages/flutter-embedded-bridge/lib/src/protocol/generated/bridge_dtos.dart).
+Ресурсные ограничения находятся в [contracts/manifest.json](contracts/manifest.json).
 
-TypeScript-клиент использует эти DTO для данных и проверки запросов при сборке.
-Flutter использует их при чтении селекторов и преобразовании моделей экрана и
-сетевых параметров в JSON. Внутренние модели и правила выполнения операций
-остаются в реализации. Публичные результаты клиента сохраняют прежние проекции
-данных; полные DTO доступны через `app-observe/embedded-bridge` и публичный импорт
-Flutter-пакета.
+| Команда из корня | Результат |
+|---|---|
+| `npm run contracts:generate` | Обновляет DTO обеих сторон и Dart-константы. |
+| `npm run quality` | Проверяет актуальность DTO, TypeScript, ESLint и Node-тесты. Примеры входят в ESLint. |
+| `npm run examples` | Выполняет три самостоятельных примера. |
+| `npm run contracts:smoke` | Проверяет ответы 18 маршрутов через HTTP между Dart bridge и Node-клиентом; нужен Flutter SDK. |
+| `cd packages/flutter-embedded-bridge && flutter analyze && flutter test` | Проверяет Flutter-пакет. |
 
-```sh
-npm run contracts:generate  # обновить сгенерированные файлы
-npm run contracts:check     # проверить актуальность, входит в quality
-npm run quality            # TypeScript, линтер и Node-тесты
-npm run contracts:smoke     # реальный HTTP между Dart bridge и Node-клиентом
-```
+Контрактный smoke использует тестовые реализации экрана и сетевого потребителя.
+Проверка конкретного приложения на устройстве выполняется в проекте этого приложения.
+Recorder рассчитан на конечные HTTP/1.x-обмены с одним заданным backend.
+HTTPS/CONNECT, WebSocket и SSE требуют других транспортных адаптеров.
 
-Для Flutter-пакета дополнительно выполняются `flutter analyze` и `flutter test`.
-`contracts:smoke` требует установленный Flutter SDK и проверяет ответы всех
-18 маршрутов по OpenAPI. UI и потребитель сети в этом тесте — тестовые реализации;
-запуск пользовательского приложения в эту проверку не входит.
-
-Генератор намеренно ограничен DTO текущего протокола: объекты, ссылки, строки,
-числа, bool, enum, массивы, словари, обязательность и nullable. Неизвестные
-конструкции схемы останавливают генерацию. OpenAPI проверяется стандартным
-Swagger Parser. Дополнительные проверки значений, размеров и переходов состояний
-выполняет bridge. DTO не заменяют эти проверки.
-
-Менять следует контракт, затем запускать генерацию и проверки. Сгенерированные
-файлы вручную не редактируются. Dart DTO опускают необязательные поля со значением
-null при записи; у текущего необязательного nullable-поля `within` отсутствие и
-null имеют одинаковый смысл.
+Подробности `watch`, чтения тел, ошибок, таймаутов и сетевой активации находятся
+в [справочнике API](docs/api.md). Код организован по слоям; начните с
+[карты репозитория](FILE_MAP.md), [Node-кода](src/FILE_MAP.md) или
+[Flutter-кода](packages/flutter-embedded-bridge/lib/src/FILE_MAP.md).

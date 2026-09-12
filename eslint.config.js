@@ -1,4 +1,4 @@
-// ESLint flat config: type-aware для src (strict TS), базовый для .mjs тестов.
+// ESLint flat config: type-aware для src (strict TS), базовый для тестов и примеров.
 // Пороги complexity: cyclomatic <= 12, lines-per-function <= 90,
 // params <= 5, depth <= 4, nested callbacks <= 3, max-lines <= 420.
 import eslint from '@eslint/js';
@@ -65,9 +65,9 @@ export default tseslint.config(
     files: ['src/protocol/generated/**/*.ts'],
     rules: { 'max-lines': 'off' },
   },
-  // --- Тесты framework (.mjs, node:test) ------------------------------------
+  // --- Тесты и запускаемые примеры (.mjs) ----------------------------------
   {
-    files: ['test/**/*.mjs'],
+    files: ['test/**/*.mjs', 'examples/**/*.mjs'],
     extends: [eslint.configs.recommended],
     languageOptions: {
       globals: globals.node,
