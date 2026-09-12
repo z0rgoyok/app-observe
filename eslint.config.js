@@ -61,6 +61,10 @@ export default tseslint.config(
       '@typescript-eslint/no-confusing-void-expression': 'error',
     },
   },
+  {
+    files: ['src/protocol/generated/**/*.ts'],
+    rules: { 'max-lines': 'off' },
+  },
   // --- Тесты framework (.mjs, node:test) ------------------------------------
   {
     files: ['test/**/*.mjs'],

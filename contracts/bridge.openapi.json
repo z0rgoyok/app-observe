@@ -1,0 +1,2026 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "app-observe embedded bridge",
+    "version": "18",
+    "description": "Wire DTOs for the existing Flutter HTTP bridge. Runtime limits live in manifest.json; business checks remain in bridge handlers."
+  },
+  "paths": {
+    "/health": {
+      "post": {
+        "operationId": "health",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/await-idle": {
+      "post": {
+        "operationId": "awaitIdle",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/observe": {
+      "post": {
+        "operationId": "observe",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObserveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObserveResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/snapshot": {
+      "post": {
+        "operationId": "snapshot",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tap-selector": {
+      "post": {
+        "operationId": "tapSelector",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TapRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/set-text-selector": {
+      "post": {
+        "operationId": "setTextSelector",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetTextRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/set-focused-text": {
+      "post": {
+        "operationId": "setFocusedText",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFocusedTextRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/scroll-to-selector": {
+      "post": {
+        "operationId": "scrollToSelector",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScrollRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScrollResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/shutdown": {
+      "post": {
+        "operationId": "shutdown",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-start-barrier/status": {
+      "post": {
+        "operationId": "startBarrierStatus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartBarrierResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-start-barrier/activate": {
+      "post": {
+        "operationId": "activate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartBarrierResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-network/status": {
+      "post": {
+        "operationId": "networkStatus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkStatusRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReceiptDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-network/register": {
+      "post": {
+        "operationId": "networkRegister",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRegisterRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReceiptDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-network/renew": {
+      "post": {
+        "operationId": "networkRenew",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRenewRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReceiptDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-network/quiesce": {
+      "post": {
+        "operationId": "networkQuiesce",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkMutationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReceiptDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-network/bind": {
+      "post": {
+        "operationId": "networkBind",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkBindRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReceiptDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-network/terminal-quiesce": {
+      "post": {
+        "operationId": "networkTerminalQuiesce",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkMutationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReceiptDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runtime-network/restore": {
+      "post": {
+        "operationId": "networkRestore",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkMutationRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Operation result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkReceiptDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Bridge error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SelectorKindDto": {
+        "type": "string",
+        "enum": [
+          "stableId",
+          "testTag",
+          "accessibilityId",
+          "text",
+          "contentDescription",
+          "role"
+        ]
+      },
+      "ObservationKindDto": {
+        "type": "string",
+        "enum": [
+          "text",
+          "contentDescription",
+          "testTag",
+          "resourceId",
+          "clickable"
+        ]
+      },
+      "ObservationMatchDto": {
+        "type": "string",
+        "enum": [
+          "exact",
+          "contains"
+        ]
+      },
+      "NetworkBindingStateDto": {
+        "type": "string",
+        "enum": [
+          "base",
+          "quiesced",
+          "bound",
+          "terminalQuiesced",
+          "restoreFailed",
+          "terminalizationFailed",
+          "terminated"
+        ]
+      },
+      "StartBarrierStateDto": {
+        "type": "string",
+        "enum": [
+          "waiting",
+          "activated",
+          "closed"
+        ]
+      },
+      "VisibilityKindDto": {
+        "type": "string",
+        "enum": [
+          "presented",
+          "fullInteractionSafe"
+        ]
+      },
+      "SelectorDto": {
+        "type": "object",
+        "required": [
+          "kind",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/SelectorKindDto"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "BoundsDto": {
+        "type": "object",
+        "required": [
+          "left",
+          "top",
+          "right",
+          "bottom"
+        ],
+        "properties": {
+          "left": {
+            "type": "number"
+          },
+          "top": {
+            "type": "number"
+          },
+          "right": {
+            "type": "number"
+          },
+          "bottom": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UiNodeDto": {
+        "type": "object",
+        "required": [
+          "stableId",
+          "testTag",
+          "accessibilityId",
+          "text",
+          "contentDescription",
+          "role",
+          "state",
+          "bounds",
+          "visible",
+          "scrollable",
+          "clickable",
+          "enabled",
+          "source"
+        ],
+        "properties": {
+          "stableId": {
+            "type": "string",
+            "nullable": true
+          },
+          "testTag": {
+            "type": "string",
+            "nullable": true
+          },
+          "accessibilityId": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string",
+            "nullable": true
+          },
+          "contentDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "bounds": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BoundsDto"
+              }
+            ],
+            "nullable": true
+          },
+          "visible": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "scrollable": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "clickable": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "enabled": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UiNodeDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScreenModelDto": {
+        "type": "object",
+        "required": [
+          "screenId",
+          "source",
+          "capturedAtEpochMs",
+          "root"
+        ],
+        "properties": {
+          "screenId": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "capturedAtEpochMs": {
+            "type": "integer"
+          },
+          "root": {
+            "$ref": "#/components/schemas/UiNodeDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ObservationProjectionDto": {
+        "type": "object",
+        "required": [
+          "queryId",
+          "matchedCount",
+          "nodes"
+        ],
+        "properties": {
+          "queryId": {
+            "type": "string"
+          },
+          "matchedCount": {
+            "type": "integer"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UiNodeDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ObservationQueryDto": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "value",
+          "match",
+          "normalizeWhitespace"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ObservationKindDto"
+          },
+          "value": {
+            "type": "string"
+          },
+          "match": {
+            "$ref": "#/components/schemas/ObservationMatchDto"
+          },
+          "normalizeWhitespace": {
+            "type": "boolean"
+          },
+          "within": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SelectorDto"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "NetworkHealthDto": {
+        "type": "object",
+        "required": [
+          "ready",
+          "protocol",
+          "maxSerializedMutationMs"
+        ],
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "maxSerializedMutationMs": {
+            "type": "integer",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "StartBarrierHealthDto": {
+        "type": "object",
+        "required": [
+          "ready",
+          "protocol",
+          "state"
+        ],
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StartBarrierStateDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "HealthResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "bridgeVersion",
+          "protocolVersion",
+          "capabilities",
+          "failureCategories",
+          "processHealth",
+          "networkBinding",
+          "startBarrier"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "bridgeVersion": {
+            "type": "string"
+          },
+          "protocolVersion": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failureCategories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "processHealth": {
+            "type": "string"
+          },
+          "networkBinding": {
+            "$ref": "#/components/schemas/NetworkHealthDto"
+          },
+          "startBarrier": {
+            "$ref": "#/components/schemas/StartBarrierHealthDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ObserveResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "screenId",
+          "source",
+          "capturedAtEpochMs",
+          "projections"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "screenId": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "capturedAtEpochMs": {
+            "type": "integer"
+          },
+          "projections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObservationProjectionDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SnapshotResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "snapshot"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ScreenModelDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ActionResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "status",
+          "stopReason",
+          "attempts",
+          "screenId",
+          "source",
+          "matchedCount",
+          "nodes",
+          "proofSnapshot"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stopReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "screenId": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "matchedCount": {
+            "type": "integer"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UiNodeDto"
+            }
+          },
+          "proofSnapshot": {
+            "$ref": "#/components/schemas/ScreenModelDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScrollBudgetDto": {
+        "type": "object",
+        "required": [
+          "requestedGestureCap",
+          "appliedGestureCap",
+          "performedSwipes"
+        ],
+        "properties": {
+          "requestedGestureCap": {
+            "type": "integer"
+          },
+          "appliedGestureCap": {
+            "type": "integer"
+          },
+          "performedSwipes": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScrollResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "status",
+          "stopReason",
+          "attempts",
+          "screenId",
+          "source",
+          "matchedCount",
+          "nodes",
+          "proofSnapshot",
+          "scrollBudget"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stopReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "screenId": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "matchedCount": {
+            "type": "integer"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UiNodeDto"
+            }
+          },
+          "proofSnapshot": {
+            "$ref": "#/components/schemas/ScreenModelDto"
+          },
+          "scrollBudget": {
+            "$ref": "#/components/schemas/ScrollBudgetDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StatusResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "status"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ErrorDto": {
+        "type": "object",
+        "required": [
+          "category",
+          "message",
+          "parameters"
+        ],
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "exceptionClass": {
+            "type": "string"
+          },
+          "stackTrace": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ErrorResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "error"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NetworkAuthorityDto": {
+        "type": "object",
+        "required": [
+          "runId",
+          "bindingId",
+          "proxyInstanceId"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "bindingId": {
+            "type": "string"
+          },
+          "proxyInstanceId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingAuthority"
+      },
+      "NetworkRouteDto": {
+        "type": "object",
+        "required": [
+          "host",
+          "port"
+        ],
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "port": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingRoute"
+      },
+      "NetworkSessionBindingDto": {
+        "type": "object",
+        "required": [
+          "proxyInstanceId",
+          "sessionId",
+          "leaseId",
+          "fencingToken",
+          "activationId"
+        ],
+        "properties": {
+          "proxyInstanceId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "leaseId": {
+            "type": "string"
+          },
+          "fencingToken": {
+            "type": "integer"
+          },
+          "activationId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingSession"
+      },
+      "NetworkTombstoneDto": {
+        "type": "object",
+        "required": [
+          "authority",
+          "targetLocalFencingEpoch",
+          "sessionBinding",
+          "cause",
+          "routeRevision",
+          "transitionHash"
+        ],
+        "properties": {
+          "authority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkAuthorityDto"
+              }
+            ],
+            "nullable": true
+          },
+          "targetLocalFencingEpoch": {
+            "type": "integer"
+          },
+          "sessionBinding": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkSessionBindingDto"
+              }
+            ],
+            "nullable": true
+          },
+          "cause": {
+            "type": "string"
+          },
+          "routeRevision": {
+            "type": "integer"
+          },
+          "transitionHash": {
+            "type": "string"
+          },
+          "restoreFailure": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingTombstone"
+      },
+      "NetworkReceiptPayloadDto": {
+        "type": "object",
+        "required": [
+          "protocol",
+          "operation",
+          "ready",
+          "state",
+          "authority",
+          "targetLocalFencingEpoch",
+          "routeRevision",
+          "leaseRevision",
+          "leaseRemainingMs",
+          "route",
+          "sessionBinding",
+          "transitionHash",
+          "tombstone"
+        ],
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/NetworkBindingStateDto"
+          },
+          "authority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkAuthorityDto"
+              }
+            ],
+            "nullable": true
+          },
+          "targetLocalFencingEpoch": {
+            "type": "integer"
+          },
+          "routeRevision": {
+            "type": "integer"
+          },
+          "leaseRevision": {
+            "type": "integer"
+          },
+          "leaseRemainingMs": {
+            "type": "integer",
+            "nullable": true
+          },
+          "route": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRouteDto"
+              }
+            ],
+            "nullable": true
+          },
+          "sessionBinding": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkSessionBindingDto"
+              }
+            ],
+            "nullable": true
+          },
+          "transitionHash": {
+            "type": "string"
+          },
+          "tombstone": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkTombstoneDto"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingReceiptPayload"
+      },
+      "NetworkReceiptDto": {
+        "type": "object",
+        "required": [
+          "protocol",
+          "operation",
+          "ready",
+          "state",
+          "authority",
+          "targetLocalFencingEpoch",
+          "routeRevision",
+          "leaseRevision",
+          "leaseRemainingMs",
+          "route",
+          "sessionBinding",
+          "transitionHash",
+          "tombstone",
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId"
+        ],
+        "properties": {
+          "protocol": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/NetworkBindingStateDto"
+          },
+          "authority": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkAuthorityDto"
+              }
+            ],
+            "nullable": true
+          },
+          "targetLocalFencingEpoch": {
+            "type": "integer"
+          },
+          "routeRevision": {
+            "type": "integer"
+          },
+          "leaseRevision": {
+            "type": "integer"
+          },
+          "leaseRemainingMs": {
+            "type": "integer",
+            "nullable": true
+          },
+          "route": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkRouteDto"
+              }
+            ],
+            "nullable": true
+          },
+          "sessionBinding": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkSessionBindingDto"
+              }
+            ],
+            "nullable": true
+          },
+          "transitionHash": {
+            "type": "string"
+          },
+          "tombstone": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NetworkTombstoneDto"
+              }
+            ],
+            "nullable": true
+          },
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingReceipt"
+      },
+      "StartBarrierActivationDto": {
+        "type": "object",
+        "required": [
+          "baselineId",
+          "adapterId",
+          "mappingDigest",
+          "networkTransitionHash"
+        ],
+        "properties": {
+          "baselineId": {
+            "type": "string"
+          },
+          "adapterId": {
+            "type": "string"
+          },
+          "mappingDigest": {
+            "type": "string"
+          },
+          "networkTransitionHash": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StartBarrierResponseDto": {
+        "type": "object",
+        "required": [
+          "backend",
+          "modelLevel",
+          "scope",
+          "bridgeInstanceId",
+          "protocol",
+          "operation",
+          "ready",
+          "state",
+          "activation"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string"
+          },
+          "modelLevel": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "bridgeInstanceId": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StartBarrierStateDto"
+          },
+          "activation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/StartBarrierActivationDto"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "HealthRequestDto": {
+        "type": "object",
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      },
+      "InstanceRequestDto": {
+        "type": "object",
+        "required": [
+          "expectedBridgeInstanceId"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "ObserveRequestDto": {
+        "type": "object",
+        "required": [
+          "expectedBridgeInstanceId",
+          "queries"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "queries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ObservationQueryDto"
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "TapRequestDto": {
+        "type": "object",
+        "required": [
+          "expectedBridgeInstanceId",
+          "selector"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "selector": {
+            "$ref": "#/components/schemas/SelectorDto"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SetTextRequestDto": {
+        "type": "object",
+        "required": [
+          "expectedBridgeInstanceId",
+          "selector",
+          "text"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "selector": {
+            "$ref": "#/components/schemas/SelectorDto"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "SetFocusedTextRequestDto": {
+        "type": "object",
+        "required": [
+          "expectedBridgeInstanceId",
+          "text"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "VisibilityDto": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/VisibilityKindDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScrollRequestDto": {
+        "type": "object",
+        "required": [
+          "expectedBridgeInstanceId",
+          "selector",
+          "gestureCap",
+          "visibility",
+          "progressTimeoutMs"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "selector": {
+            "$ref": "#/components/schemas/SelectorDto"
+          },
+          "gestureCap": {
+            "type": "integer"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/VisibilityDto"
+          },
+          "progressTimeoutMs": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      },
+      "NetworkStatusRequestDto": {
+        "type": "object",
+        "required": [
+          "timeoutMs",
+          "expectedBridgeInstanceId"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingStatusRequest"
+      },
+      "NetworkRegisterRequestDto": {
+        "type": "object",
+        "required": [
+          "timeoutMs",
+          "expectedBridgeInstanceId",
+          "authority",
+          "ttlMs"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "authority": {
+            "$ref": "#/components/schemas/NetworkAuthorityDto"
+          },
+          "ttlMs": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingRegisterRequest"
+      },
+      "NetworkRenewRequestDto": {
+        "type": "object",
+        "required": [
+          "timeoutMs",
+          "expectedBridgeInstanceId",
+          "authority",
+          "targetLocalFencingEpoch",
+          "ttlMs"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "authority": {
+            "$ref": "#/components/schemas/NetworkAuthorityDto"
+          },
+          "targetLocalFencingEpoch": {
+            "type": "integer"
+          },
+          "ttlMs": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingRenewRequest"
+      },
+      "NetworkMutationRequestDto": {
+        "type": "object",
+        "required": [
+          "timeoutMs",
+          "expectedBridgeInstanceId",
+          "authority",
+          "targetLocalFencingEpoch",
+          "expectedRouteRevision"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "authority": {
+            "$ref": "#/components/schemas/NetworkAuthorityDto"
+          },
+          "targetLocalFencingEpoch": {
+            "type": "integer"
+          },
+          "expectedRouteRevision": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingMutationRequest"
+      },
+      "NetworkBindRequestDto": {
+        "type": "object",
+        "required": [
+          "timeoutMs",
+          "expectedBridgeInstanceId",
+          "authority",
+          "targetLocalFencingEpoch",
+          "expectedRouteRevision",
+          "route",
+          "sessionBinding"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "authority": {
+            "$ref": "#/components/schemas/NetworkAuthorityDto"
+          },
+          "targetLocalFencingEpoch": {
+            "type": "integer"
+          },
+          "expectedRouteRevision": {
+            "type": "integer"
+          },
+          "route": {
+            "$ref": "#/components/schemas/NetworkRouteDto"
+          },
+          "sessionBinding": {
+            "$ref": "#/components/schemas/NetworkSessionBindingDto"
+          }
+        },
+        "additionalProperties": false,
+        "x-dart-wire-shape": "networkBindingBindRequest"
+      },
+      "ActivateRequestDto": {
+        "type": "object",
+        "required": [
+          "expectedBridgeInstanceId",
+          "baselineId",
+          "adapterId",
+          "mappingDigest"
+        ],
+        "properties": {
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "expectedBridgeInstanceId": {
+            "type": "string"
+          },
+          "baselineId": {
+            "type": "string"
+          },
+          "adapterId": {
+            "type": "string"
+          },
+          "mappingDigest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

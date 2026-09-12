@@ -1,5 +1,7 @@
 # app-observe
 
+[Карта файлов репозитория](FILE_MAP.md)
+
 Лёгкий локальный observer для тестов, которые проверяют **реальные HTTP-обмены
 приложения** и **отдельные UI-условия**. Тестовый runner получает обычные Promise и значения. Никаких lifecycle-действий
 на импорте: listener стартует явным вызовом `startRecorder`.
@@ -15,23 +17,29 @@
 
 ```text
 src/
-  index.ts             публичный API записи HTTP
-  ui.ts                ожидание условий и выполнение действий
-  embedded-bridge.ts   публичный API bridge
-  network/             запись HTTP, capture, тела запросов и ответов
-  bridge/              клиент Flutter bridge
-    client.ts          операции клиента и проверка сессии
-    transport.ts       HTTP-запросы, таймауты и чтение ответов
-    wire.ts            разбор ответов и сопоставление UI-узлов
-    types.ts           типы публичного API
-    errors.ts          ошибки клиента
-    network*.ts        привязка сети и активация приложения
-  internal/            общий механизм deadline
-packages/
-  flutter-embedded-bridge/  Flutter-пакет для приложения
-contracts/             контракт bridge и тестовые данные
-scripts/               генерация контракта
+  index.ts             публичная запись HTTP
+  ui.ts                публичные UI-условия и действия
+  embedded-bridge.ts   публичное управление bridge
+  domain/              модели, интерфейсы и ошибки
+  application/         операции bridge, запись и ожидания UI
+  infrastructure/      HTTP-транспорт, пересылка, чтение тел и ответов
+  protocol/generated/  DTO TypeScript из OpenAPI
+  shared/              общий deadline и отмена
+packages/flutter-embedded-bridge/lib/
+  scenario_runner_flutter_bridge.dart  публичный импорт Flutter
+  src/
+    domain/            модель экрана, интерфейс провайдера, бюджет и ошибки
+    application/       сетевая привязка, активация и действия по селекторам
+    infrastructure/    адаптеры Flutter, HTTP и dart:io
+    protocol/          протокол и сгенерированные DTO/константы
+    runtime/           запуск и жизненный цикл компонентов
+contracts/             OpenAPI и ограничения ресурсов
+scripts/               сборка и генерация
 ```
+
+В каждой папке есть `FILE_MAP.md` с назначением файлов и переходами по слоям.
+Node-тесты сгруппированы по `bridge`, `network`, `ui`; Flutter-тесты — по слоям.
+Сборка очищает `dist`, чтобы после переносов сохранялись только актуальные модули.
 
 ## Состав и окружение
 
@@ -267,7 +275,44 @@ flutter analyze
 flutter test
 ```
 
-`contracts/manifest.json` owns the bridge payload contract. Regenerate with
-`node scripts/generate-contract-schema-versions.mjs`; `npm run contracts:check`
-checks that the generated Dart file matches. The matcher fixtures are stored
-in `contracts/ui-observation-matcher.contract.json`.
+`contracts/manifest.json` хранит ресурсные ограничения bridge. Примеры
+сопоставления UI-запросов находятся в `contracts/ui-observation-matcher.contract.json`.
+
+## Общие DTO: contract-first
+
+[contracts/bridge.openapi.json](contracts/bridge.openapi.json) — источник версии
+протокола, запросов и ответов всех 18 HTTP-операций. Из него генерируются:
+
+- `src/protocol/generated/bridge-dtos.ts` — TypeScript DTO и соответствие маршрутов типам запросов/ответов;
+- `packages/flutter-embedded-bridge/lib/src/protocol/generated/bridge_dtos.dart` — Dart DTO с `fromJson`/`toJson`;
+- списки полей сетевого протокола в существующем Dart-файле контракта.
+
+TypeScript-клиент использует эти DTO для данных и проверки запросов при сборке.
+Flutter использует их при чтении селекторов и преобразовании моделей экрана и
+сетевых параметров в JSON. Внутренние модели и правила выполнения операций
+остаются в реализации. Публичные результаты клиента сохраняют прежние проекции
+данных; полные DTO доступны через `app-observe/embedded-bridge` и публичный импорт
+Flutter-пакета.
+
+```sh
+npm run contracts:generate  # обновить сгенерированные файлы
+npm run contracts:check     # проверить актуальность, входит в quality
+npm run quality            # TypeScript, линтер и Node-тесты
+npm run contracts:smoke     # реальный HTTP между Dart bridge и Node-клиентом
+```
+
+Для Flutter-пакета дополнительно выполняются `flutter analyze` и `flutter test`.
+`contracts:smoke` требует установленный Flutter SDK и проверяет ответы всех
+18 маршрутов по OpenAPI. UI и потребитель сети в этом тесте — тестовые реализации;
+запуск пользовательского приложения в эту проверку не входит.
+
+Генератор намеренно ограничен DTO текущего протокола: объекты, ссылки, строки,
+числа, bool, enum, массивы, словари, обязательность и nullable. Неизвестные
+конструкции схемы останавливают генерацию. OpenAPI проверяется стандартным
+Swagger Parser. Дополнительные проверки значений, размеров и переходов состояний
+выполняет bridge. DTO не заменяют эти проверки.
+
+Менять следует контракт, затем запускать генерацию и проверки. Сгенерированные
+файлы вручную не редактируются. Dart DTO опускают необязательные поля со значением
+null при записи; у текущего необязательного nullable-поля `within` отсутствие и
+null имеют одинаковый смысл.

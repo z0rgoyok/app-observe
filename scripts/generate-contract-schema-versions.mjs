@@ -5,12 +5,14 @@ import { fileURLToPath } from 'node:url';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifestPath = resolve(repositoryRoot, 'contracts/manifest.json');
-const flutterBridgeContractPath = resolve(repositoryRoot, 'packages/flutter-embedded-bridge/lib/src/app_embedded_bridge_contract.generated.dart');
+const flutterBridgeContractPath = resolve(repositoryRoot, 'packages/flutter-embedded-bridge/lib/src/protocol/generated/app_embedded_bridge_contract.generated.dart');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+const spec = JSON.parse(await readFile(resolve(repositoryRoot, 'contracts/bridge.openapi.json'), 'utf8'));
+const schemas = spec.components.schemas;
 const appEmbeddedBridgeContract = manifest.contracts.appEmbeddedBridgeTiming;
 assert.ok(appEmbeddedBridgeContract && typeof appEmbeddedBridgeContract === 'object');
-assert.equal(typeof appEmbeddedBridgeContract.protocolVersion, 'string');
-assert.ok(appEmbeddedBridgeContract.protocolVersion.length > 0);
+assert.equal(typeof spec.info.version, 'string');
+assert.ok(spec.info.version.length > 0);
 const appEmbeddedBridgePayloadFields = [
   'maximumSerializedScreenModelBytes',
   'maximumSerializedResponseBytes',
@@ -75,7 +77,12 @@ assert.equal(
   appEmbeddedBridgePayloadReasonFields.length,
   'app embedded bridge payload policy reason codes must be unique',
 );
-const appEmbeddedBridgeWireShapes = appEmbeddedBridgeContract.wireShapes;
+const appEmbeddedBridgeWireShapes = Object.fromEntries(Object.values(schemas)
+  .filter((schema) => schema['x-dart-wire-shape'])
+  .map((schema) => [schema['x-dart-wire-shape'], {
+    requiredFields: schema.required,
+    optionalFields: Object.keys(schema.properties).filter((field) => !schema.required.includes(field)),
+  }]));
 assert.ok(appEmbeddedBridgeWireShapes && typeof appEmbeddedBridgeWireShapes === 'object');
 for (const [shapeName, shape] of Object.entries(appEmbeddedBridgeWireShapes)) {
   assert.match(shapeName, /^[a-z][A-Za-z0-9]*$/,
@@ -87,7 +94,12 @@ for (const [shapeName, shape] of Object.entries(appEmbeddedBridgeWireShapes)) {
   const fields = [...shape.requiredFields, ...shape.optionalFields];
   assert.equal(new Set(fields).size, fields.length, `${shapeName} fields must be unique`);
 }
-const appEmbeddedBridgeRequestWireShapes = appEmbeddedBridgeContract.requestWireShapes;
+const appEmbeddedBridgeRequestWireShapes = Object.fromEntries(Object.entries(spec.paths)
+  .filter(([path]) => path.startsWith('/runtime-network/'))
+  .map(([path, operation]) => {
+    const name = operation.post.requestBody.content['application/json'].schema.$ref.split('/').at(-1);
+    return [path, schemas[name]['x-dart-wire-shape']];
+  }));
 assert.ok(appEmbeddedBridgeRequestWireShapes
   && typeof appEmbeddedBridgeRequestWireShapes === 'object');
 for (const [path, shapeName] of Object.entries(appEmbeddedBridgeRequestWireShapes)) {
@@ -96,9 +108,9 @@ for (const [path, shapeName] of Object.entries(appEmbeddedBridgeRequestWireShape
   assert.ok(Object.hasOwn(appEmbeddedBridgeWireShapes, shapeName),
     `contracts.appEmbeddedBridgeTiming.requestWireShapes.${path} names an unknown shape`);
 }
-const generatedNotice = '// Generated from contracts/manifest.json by scripts/generate-contract-schema-versions.mjs.\n';
+const generatedNotice = '// Generated from contracts/manifest.json and contracts/bridge.openapi.json by scripts/generate-contract-schema-versions.mjs.\n';
 const flutterBridgeContract = `${generatedNotice}abstract final class AppEmbeddedBridgeContract {
-  static const protocolVersion = ${JSON.stringify(appEmbeddedBridgeContract.protocolVersion)};
+  static const protocolVersion = ${JSON.stringify(spec.info.version)};
 ${appEmbeddedBridgePayloadFields.map((field) => `  static const ${field} = ${appEmbeddedBridgePayloadPolicy[field]};`).join('\n')}
   static const maximumJsonDepth =
       maximumScreenModelDepth * jsonFramingDepthPerScreenNode +

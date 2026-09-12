@@ -1,0 +1,12 @@
+# Карта файлов: scripts
+
+Команды сборки и генерации.
+
+[Карта родительской папки](../FILE_MAP.md)
+
+| Файл или папка | Назначение |
+|---|---|
+| [build.mjs](build.mjs) | Очищает предыдущую сборку и компилирует TypeScript; удалённые исходники не остаются в dist. |
+| [generate-bridge-dtos.mjs](generate-bridge-dtos.mjs) | Проверяет OpenAPI и генерирует DTO Dart и TypeScript; поддерживает проверку актуальности. |
+| [generate-contract-schema-versions.mjs](generate-contract-schema-versions.mjs) | Выводит Dart-константы и списки полей из OpenAPI и ресурсных ограничений manifest.json. |
+| [FILE_MAP.md](FILE_MAP.md) | Карта файлов текущей папки. |

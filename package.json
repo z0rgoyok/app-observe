@@ -29,17 +29,21 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "quality": "npm run contracts:check && npm run typecheck && npm run lint && npm test",
     "pretest": "npm run build",
-    "test": "node --test --test-concurrency=1 test/*.test.mjs",
-    "contracts:check": "node scripts/generate-contract-schema-versions.mjs --check"
+    "test": "node --test --test-concurrency=1 test/*/*.test.mjs",
+    "contracts:check": "node scripts/generate-contract-schema-versions.mjs --check && node scripts/generate-bridge-dtos.mjs --check",
+    "contracts:generate": "node scripts/generate-contract-schema-versions.mjs && node scripts/generate-bridge-dtos.mjs",
+    "contracts:smoke": "npm run build && cd packages/flutter-embedded-bridge && flutter test contract_test/bridge_contract_test.dart"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "13.0.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.5.0",
+    "ajv": "8.20.0",
     "eslint": "^10.10.0",
     "globals": "^17.12.0",
     "typescript": "^5.9.3",
