@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>app-observe · локальный smoke</title>
+  <style>
+    :root { color-scheme: dark; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0c121c; color: #e7edf5; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 18px 24px; border-bottom: 1px solid #253248; background: #121b2a; }
+    h1 { margin: 0; font-size: 1.15rem; letter-spacing: .01em; }
+    header p { margin: 2px 0 0; color: #9dafc4; font-size: .86rem; }
+    button { background: #24599d; color: white; border: 1px solid #4683cd; border-radius: 10px; padding: 9px 14px; font: inherit; cursor: pointer; }
+    button:hover { background: #3270bd; }
+    main { display: grid; grid-template-columns: minmax(260px, 440px) minmax(340px, 1fr); gap: 18px; max-width: 1400px; margin: auto; padding: 18px; }
+    section { border: 1px solid #26344a; border-radius: 16px; background: #131d2b; overflow: hidden; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 15px 18px; border-bottom: 1px solid #26344a; }
+    h2 { font-size: 1rem; margin: 0; }
+    .muted { color: #9dafc4; }
+    .screen { display: grid; place-items: center; padding: 18px; min-height: 400px; background: #080d15; }
+    .screen img { display: block; width: auto; max-width: 100%; max-height: min(74vh, 900px); border: 1px solid #304158; border-radius: 26px; box-shadow: 0 16px 40px #0009; }
+    .screen-note { margin: 0; padding: 12px 18px; font-size: .8rem; color: #9dafc4; }
+    .stack { display: grid; gap: 18px; align-content: start; }
+    dl { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 9px 12px; padding: 16px 18px; margin: 0; }
+    dt { color: #9dafc4; }
+    dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .good { color: #68ddb2; }
+    .bad { color: #ff9e99; }
+    .events { list-style: none; margin: 0; padding: 8px 18px 18px; min-height: 135px; max-height: 280px; overflow: auto; font: .88rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .events li { padding: 4px 0; border-bottom: 1px solid #223046; overflow-wrap: anywhere; }
+    .events li:last-child { border: 0; }
+    .notice { padding: 14px 18px; color: #c9d5e5; font-size: .86rem; }
+    code { color: #b6d9ff; }
+    @media (max-width: 850px) { main { grid-template-columns: 1fr; } .screen img { max-height: 66vh; } }
+  </style>
+  <script src="/gui.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><h1>app-observe · локальный smoke</h1><p>Экран симулятора и события текущего iPhone TUI</p></div>
+    <button id="refresh" type="button">Обновить</button>
+  </header>
+  <main>
+    <section>
+      <div class="section-head"><h2>iOS Simulator</h2><span id="screen-state" class="muted">Подключение…</span></div>
+      <div class="screen"><img id="screenshot" alt="Текущий экран iOS Simulator"></div>
+      <p class="screen-note">Экран обновляется автоматически. Управляйте приложением в окне Simulator.</p>
+    </section>
+    <div class="stack">
+      <section>
+        <div class="section-head"><h2>Контур</h2><span id="checked-at" class="muted">—</span></div>
+        <dl>
+          <dt>Симулятор</dt><dd id="simulator">—</dd>
+          <dt>Сборка</dt><dd id="simulator-version">—</dd>
+          <dt>App HEAD</dt><dd id="app-head">—</dd>
+          <dt>Backend HEAD</dt><dd id="backend-head">—</dd>
+          <dt>Локальный API</dt><dd id="backend">—</dd>
+          <dt>HTTP proxy</dt><dd id="proxy">—</dd>
+          <dt>Телефон</dt><dd id="physical">—</dd>
+          <dt>Debug на телефоне</dt><dd id="physical-debug">—</dd>
+        </dl>
+      </section>
+      <section>
+        <div class="section-head"><h2>Последние HTTP-события</h2><span class="muted">из TUI · без тела и токенов</span></div>
+        <ul id="events" class="events" aria-live="polite"><li class="muted">Пока нет событий</li></ul>
+      </section>
+      <section class="notice">HTTP proxy показывает запросы приложения к локальному API. Нативную доставку FCM/APNs он не наблюдает; статус push подтверждается отдельно.</section>
+    </div>
+  </main>
+</body>
+</html>

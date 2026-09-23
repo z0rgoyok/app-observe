@@ -42,7 +42,8 @@
     "contracts:check": "node scripts/generate-contract-schema-versions.mjs --check && node scripts/generate-bridge-dtos.mjs --check",
     "contracts:generate": "node scripts/generate-contract-schema-versions.mjs && node scripts/generate-bridge-dtos.mjs",
     "contracts:smoke": "npm run build && cd packages/flutter-embedded-bridge && flutter test contract_test/bridge_contract_test.dart",
-    "device:ios": "node scripts/ios-device-tui.mjs"
+    "device:ios": "node scripts/ios-device-tui.mjs",
+    "device:gui": "node scripts/ios-device-gui.mjs"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.0.0",
