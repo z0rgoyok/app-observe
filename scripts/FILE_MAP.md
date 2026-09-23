@@ -9,4 +9,6 @@
 | [build.mjs](build.mjs) | Очищает предыдущую сборку и компилирует TypeScript; удалённые исходники не остаются в dist. |
 | [generate-bridge-dtos.mjs](generate-bridge-dtos.mjs) | Проверяет OpenAPI и генерирует DTO Dart и TypeScript; поддерживает проверку актуальности. |
 | [generate-contract-schema-versions.mjs](generate-contract-schema-versions.mjs) | Выводит Dart-константы и списки полей из OpenAPI и ресурсных ограничений manifest.json. |
+| [ios-device-tui.mjs](ios-device-tui.mjs) | Локальный TUI для preflight, proxy и debug-запуска на физическом iPhone. |
+| [ios-device-proxy.py](ios-device-proxy.py) | Ограничивает proxy запросами к указанному локальному API. |
 | [FILE_MAP.md](FILE_MAP.md) | Карта файлов текущей папки. |
