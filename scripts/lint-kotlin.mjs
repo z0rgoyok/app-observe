@@ -3,10 +3,13 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const repositoryRoot = resolve(import.meta.dirname, '..');
-const sourcesRoot = resolve(repositoryRoot, 'packages/android-bridge');
+const sourcesRoots = [
+  resolve(repositoryRoot, 'packages/android-bridge'),
+  resolve(repositoryRoot, 'packages/junit'),
+];
 const ignoredDirectories = new Set(['.gradle', '.kotlin', 'build']);
 
-const files = collectKotlinFiles(sourcesRoot).sort();
+const files = sourcesRoots.flatMap(collectKotlinFiles).sort();
 if (files.length === 0) {
   throw new Error('No Kotlin sources found for linting');
 }

@@ -63,6 +63,7 @@ const requiredPackageDirectories = [
   'packages/android-runtime',
   'packages/proxy-client',
   'packages/vitest',
+  'packages/junit',
   'packages/flutter-embedded-bridge',
 ] as const;
 const compatibility = readJson('contracts/compatibility.json') as CompatibilityManifest;
@@ -241,6 +242,16 @@ describe('инженерные границы репозитория', () => {
       expect(adapter.packageManifest, adapter.id).toBeDefined();
       expect(existsSync(resolve(repositoryRoot, adapter.packageManifest ?? ''))).toBe(true);
     }
+  });
+});
+
+describe('Kotlin/JUnit runner', () => {
+  it('подключает пакет к quality', () => {
+    const rootManifest = readJson('package.json') as PackageManifest;
+    expect(rootManifest.scripts?.['test:junit']).toContain('packages/junit');
+    expect(rootManifest.scripts?.['quality']).toContain('test:junit');
+    expect(existsSync(resolve(repositoryRoot, 'packages/junit/build.gradle.kts'))).toBe(true);
+    expect(existsSync(resolve(repositoryRoot, 'packages/junit/src/main/kotlin'))).toBe(true);
   });
 });
 

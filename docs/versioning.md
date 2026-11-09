@@ -1,6 +1,6 @@
 # Версионирование и публикация
 
-В `app-observe` одновременно живут четыре независимых версии. Их нельзя выводить одну из другой.
+В `app-observe` одновременно живут пять независимых версий. Их нельзя выводить одну из другой.
 
 | Объект | Где хранится | Когда меняется |
 |---|---|---|
@@ -8,6 +8,7 @@
 | Node package | `package.json` | Публичный JavaScript/TypeScript API и поведение |
 | Flutter package | `packages/flutter-embedded-bridge/pubspec.yaml` | Dart API и совместимость bridge |
 | Android AAR | Gradle publication после этапа 2 | Android API и совместимость bridge |
+| Kotlin/JUnit package | `packages/junit/build.gradle.kts` | Kotlin API сценариев, bridge client и Android runtime |
 
 Добавление маршрута, изменение обязательного поля, capability handshake или семантики ответа увеличивает integer-версию protocol. Старые версии не переиспользуются.
 

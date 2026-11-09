@@ -28,6 +28,7 @@ hs_err_pid*.log
 replay_pid*.log
 .cxx/
 .externalNativeBuild/
+.app-observe-ready
 
 # Generated Android artifacts
 *.aar

@@ -24,13 +24,14 @@ TypeScript DTO, Dart DTO и Dart-константы генерируются т�
 | `packages/android-runtime` | Подготовка и lifecycle Android-приложения | ADB, установку APK, forward, очистку состояния и readiness |
 | `packages/proxy-client` | Управление ScenarioSession | HTTP-контракт proxy, traffic evidence и жизненный цикл сессии |
 | `packages/vitest` | Интеграцию сценариев с Vitest | Fixtures, reporters, тестовые хуки и artifacts |
+| `packages/junit` | Интеграцию сценариев с JUnit 5 | Kotlin DSL, bridge client, Android runtime и artifacts |
 | `packages/android-bridge` | Debug-only AAR для Compose | Compose semantics, Android lifecycle и локальный HTTP server |
 | `packages/flutter-embedded-bridge` | Dart-пакет bridge для Flutter | Flutter semantics, UI actions и runtime-network binding |
 
 `packages/android-bridge` уже перенесён и собирается автономно. Он реализует
 protocol 18, UI-операции, optional network binding и start barrier.
-`core`, `android-runtime`, `proxy-client` и `vitest` реализованы как workspace
-packages этапа 3. Корневой `src` остаётся публичной оболочкой и содержит
+`core`, `android-runtime`, `proxy-client`, `vitest` и `junit` реализованы как
+независимые пакеты. Корневой `src` остаётся публичной оболочкой и содержит
 bridge transport, recorder и совместимые subpath exports.
 
 ## Направление зависимостей
@@ -43,7 +44,8 @@ contracts
 
 core ──> bridge-client
   ├────> android-runtime ──> proxy-client
-  └────> vitest
+  ├────> vitest
+  └────> junit
 
 Application plugin ──> core ──> bridge-client
 ```
@@ -81,6 +83,7 @@ Application plugin ──> core ──> bridge-client
 | `npm run quality:flutter` | Анализ и тесты обоих Flutter-пакетов |
 | `npm run quality:android` | Lint, Kotlin-тесты, Node contract test и сборка AAR |
 | `npm run test:stage3` | Unit-тесты пакетов и полный fake-device/fake-proxy сценарий |
+| `npm run test:junit` | Kotlin/JUnit 5 тесты интеграционного пакета |
 | `npm run lint:all` | ESLint, Markdownlint, HTML, Python, `flutter analyze` и Dart-код |
 | `npm run quality:all` | Полная локальная проверка Node, Flutter и bridge-контракта |
 

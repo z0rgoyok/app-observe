@@ -1,10 +1,10 @@
 # app-observe
 
-Сценарии на JavaScript/TypeScript для проверки приложения: **найти элемент по тегу,
+Сценарии на JavaScript/TypeScript или Kotlin для проверки приложения: **найти элемент по тегу,
 нажать, дождаться нужного экрана и проверить HTTP-запрос, который отправило приложение**.
 
-В составе библиотеки — Node-клиент, локальный HTTP-recorder и Flutter bridge,
-который встраивается в debug/profile-сборку приложения.
+В составе библиотеки — Node-клиент, Kotlin/JUnit-клиент, локальный HTTP-recorder
+и Flutter bridge, который встраивается в debug/profile-сборку приложения.
 
 [Подключение](#подключение) · [Запускаемые примеры](#запускаемые-примеры) ·
 [Справочник API](docs/api.md) · [Архитектура](docs/architecture.md)
@@ -222,6 +222,7 @@ npm install --no-save --package-lock=false --ignore-scripts --install-links=fals
 | `app-observe/android-runtime` | ADB lifecycle и команды устройства. |
 | `app-observe/proxy-client` | Bounded ScenarioSession client. |
 | `app-observe/vitest` | Fixtures, artifacts и запуск сценариев в Vitest. |
+| `dev.appobserve:junit` | Сценарии, bridge client и Android runtime для Kotlin/JUnit 5. |
 
 Flutter-пакет находится в [packages/flutter-embedded-bridge](packages/flutter-embedded-bridge/README.md).
 Для его подключения можно закрепить редакцию в `pubspec.yaml`:

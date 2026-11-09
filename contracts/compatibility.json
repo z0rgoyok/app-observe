@@ -121,6 +121,12 @@
       "kind": "npm",
       "status": "current",
       "manifest": "packages/vitest/package.json"
+    },
+    {
+      "name": "app-observe-junit",
+      "kind": "gradle",
+      "status": "current",
+      "manifest": "packages/junit/build.gradle.kts"
     }
   ]
 }
