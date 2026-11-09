@@ -7,8 +7,29 @@ node_modules/
 .DS_Store
 coverage/
 npm-debug.log*
+__pycache__/
+*.py[cod]
 
 .dart_tool/
 .flutter-plugins-dependencies
 build/
 packages/**/pubspec.lock
+
+# Android, Kotlin and Gradle local state
+.gradle/
+.kotlin/
+.android/
+local.properties
+*.iml
+*.hprof
+*.jks
+*.keystore
+hs_err_pid*.log
+replay_pid*.log
+.cxx/
+.externalNativeBuild/
+
+# Generated Android artifacts
+*.aar
+*.apk
+*.aab

@@ -68,9 +68,9 @@
     },
     {
       "id": "android-bridge",
-      "status": "migration-source",
-      "protocolVersion": "1",
-      "sourceRepository": "bridge.tich.app"
+      "status": "current",
+      "protocolVersion": "18",
+      "packageManifest": "packages/android-bridge/build.gradle.kts"
     }
   ],
   "packages": [
@@ -91,6 +91,12 @@
       "kind": "pub",
       "status": "current",
       "manifest": "packages/flutter/pubspec.yaml"
+    },
+    {
+      "name": "app-observe-android-bridge",
+      "kind": "gradle",
+      "status": "current",
+      "manifest": "packages/android-bridge/build.gradle.kts"
     }
   ]
 }

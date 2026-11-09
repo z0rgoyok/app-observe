@@ -17,15 +17,14 @@ interface PendingExtension {
 
 interface Adapter {
   readonly id: string;
-  readonly status: 'current' | 'migration-source';
+  readonly status: 'current';
   readonly protocolVersion: string;
   readonly packageManifest?: string;
-  readonly sourceRepository?: string;
 }
 
 interface PackageEntry {
   readonly name: string;
-  readonly kind: 'npm' | 'pub';
+  readonly kind: 'npm' | 'pub' | 'gradle';
   readonly status: 'current';
   readonly manifest: string;
 }
@@ -111,6 +110,8 @@ describe('канонический контракт bridge', () => {
       const manifest = readText(entry.manifest);
       if (entry.kind === 'npm') {
         expect((readJson(entry.manifest) as PackageManifest).version, entry.name).toBeDefined();
+      } else if (entry.kind === 'gradle') {
+        expect(manifest, entry.name).toMatch(/^version = "\S+"$/m);
       } else {
         expect(manifest, entry.name).toMatch(/^version:\s*\S+$/m);
       }
@@ -130,6 +131,32 @@ describe('инженерные границы репозитория', () => {
     expect(findFileMaps(repositoryRoot)).toEqual([]);
   });
 
+  it('игнорирует локальные кэши и артефакты Android, Python и Flutter', () => {
+    const gitignore = readText('.gitignore');
+    for (const pattern of [
+      '.gradle/',
+      '.kotlin/',
+      'build/',
+      'local.properties',
+      '.dart_tool/',
+      '.ruff_cache/',
+      '__pycache__/',
+      '*.aar',
+      '*.apk',
+      '*.jks',
+    ]) {
+      expect(gitignore, pattern).toContain(pattern);
+    }
+  });
+
+  it('не содержит продуктовых привязок в общем репозитории', () => {
+    const forbiddenToken = ['fix', 'price'].join('');
+    const violations = findTextFiles(repositoryRoot).filter((path) =>
+      readFileSync(path, 'utf8').toLowerCase().includes(forbiddenToken),
+    );
+    expect(violations.map((path) => relative(repositoryRoot, path))).toEqual([]);
+  });
+
   it('подключает Vite, Vitest и architecture gate к quality', () => {
     const rootManifest = readJson('package.json') as PackageManifest;
     expect(rootManifest.devDependencies?.['vite']).toMatch(/^\d+\.\d+\.\d+$/);
@@ -140,10 +167,13 @@ describe('инженерные границы репозитория', () => {
 
   it('линтит каждый текстовый тип файлов и объединяет проверки', () => {
     const rootManifest = readJson('package.json') as PackageManifest;
-    expect(rootManifest.scripts?.['lint']).toContain('lint:eslint');
-    expect(rootManifest.scripts?.['lint']).toContain('lint:markdown');
-    expect(rootManifest.scripts?.['lint']).toContain('lint:html');
-    expect(rootManifest.scripts?.['lint']).toContain('lint:python');
+    expect(rootManifest.scripts?.['lint:node']).toContain('lint:eslint');
+    expect(rootManifest.scripts?.['lint:node']).toContain('lint:markdown');
+    expect(rootManifest.scripts?.['lint:node']).toContain('lint:html');
+    expect(rootManifest.scripts?.['lint:node']).toContain('lint:python');
+    expect(rootManifest.scripts?.['lint:android']).toContain('lint:kotlin');
+    expect(rootManifest.scripts?.['lint:android']).toContain('lint:xml');
+    expect(rootManifest.scripts?.['lint:android']).toContain('lint:properties');
     expect(rootManifest.scripts?.['lint:flutter']).toContain('flutter analyze');
     expect(rootManifest.scripts?.['lint:all']).toContain('lint:flutter');
 
@@ -160,12 +190,16 @@ describe('инженерные границы репозитория', () => {
       '.js',
       '.json',
       '.jsonc',
+      '.kt',
+      '.kts',
       '.md',
       '.mjs',
+      '.properties',
       '.py',
       '.ts',
       '.yaml',
       '.yml',
+      '.xml',
     ]);
     const uncovered = findTextFiles(repositoryRoot)
       .map((path) => extname(path))
@@ -176,11 +210,9 @@ describe('инженерные границы репозитория', () => {
   it('закрепляет адаптеры за текущей версией контракта', () => {
     for (const adapter of compatibility.adapters) {
       expect(adapter.id.length).toBeGreaterThan(0);
-      if (adapter.status === 'current') {
-        expect(adapter.protocolVersion).toBe(compatibility.protocol.version);
-        expect(adapter.packageManifest, adapter.id).toBeDefined();
-        expect(existsSync(resolve(repositoryRoot, adapter.packageManifest ?? ''))).toBe(true);
-      }
+      expect(adapter.protocolVersion).toBe(compatibility.protocol.version);
+      expect(adapter.packageManifest, adapter.id).toBeDefined();
+      expect(existsSync(resolve(repositoryRoot, adapter.packageManifest ?? ''))).toBe(true);
     }
   });
 });
@@ -210,15 +242,27 @@ function findFileMaps(directory: string): readonly string[] {
 function findTextFiles(directory: string): readonly string[] {
   const ignoredDirectories = new Set([
     '.artifacts',
+    '.android',
+    '.cxx',
     '.dart_tool',
+    '.externalNativeBuild',
     '.git',
+    '.gradle',
+    '.kotlin',
     '.ruff_cache',
+    '__pycache__',
     'build',
     'coverage',
     'dist',
     'node_modules',
   ]);
-  const ignoredFiles = new Set(['package-lock.json', 'pubspec.lock', 'requirements-dev.txt']);
+  const ignoredFiles = new Set([
+    'gradle-wrapper.jar',
+    'gradlew.bat',
+    'package-lock.json',
+    'pubspec.lock',
+    'requirements-dev.txt',
+  ]);
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     if (entry.isDirectory()) {
       return ignoredDirectories.has(entry.name)

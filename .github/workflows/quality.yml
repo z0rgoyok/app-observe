@@ -42,3 +42,24 @@ jobs:
       - run: npm ci
       - run: npm run quality:flutter
       - run: npm run contracts:smoke
+
+  android-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+      - run: |
+          curl -sSLo /tmp/ktlint https://github.com/pinterest/ktlint/releases/download/1.8.0/ktlint
+          chmod +x /tmp/ktlint
+          sudo mv /tmp/ktlint /usr/local/bin/ktlint
+      - run: npm ci
+      - run: npm run quality:android

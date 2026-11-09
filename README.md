@@ -236,6 +236,10 @@ dev_dependencies:
 Текущая версия пакета — 0.7.0, протокол — 18. Адрес bridge должен быть доступен
 из Node-процесса; для устройства может понадобиться перенаправление порта.
 
+Android AAR собирается и проверяется внутри
+[packages/android-bridge](packages/android-bridge/README.md). Он использует тот же
+protocol 18 и подключается только к debug-варианту приложения.
+
 ## Запускаемые примеры
 
 Для знакомства с HTTP-recorder и ожиданиями есть три самостоятельных Node-примера.
@@ -272,6 +276,7 @@ dev_dependencies:
 | `npm run test:architecture` | Проверяет покрытие контракта, версии пакетов и целевую структуру через Vitest. |
 | `npm run quality` | Проверяет актуальность DTO, архитектурные границы, TypeScript, ESLint и Node-тесты. Примеры входят в ESLint. |
 | `npm run quality:flutter` | Запускает `flutter analyze` и `flutter test` для обоих Flutter-пакетов. |
+| `npm run quality:android` | Собирает Node-клиент, проверяет Kotlin/Android и собирает AAR. |
 | `npm run lint:all` | Проверяет TypeScript/JavaScript, JSON, YAML, Markdown, HTML, Python и Dart-код. |
 | `npm run quality:all` | Выполняет Node quality, Flutter quality и контрактный smoke. |
 | `npm run examples` | Выполняет три самостоятельных примера. |

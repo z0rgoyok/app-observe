@@ -1,0 +1,30 @@
+[
+  {
+    "id": "full-safe-requires-entire-ordinary-target",
+    "mode": "fullInteractionSafe",
+    "target": [0, 90, 100, 150],
+    "interactionViewport": [0, 0, 100, 100],
+    "expected": false
+  },
+  {
+    "id": "full-safe-preserves-oversized-target",
+    "mode": "fullInteractionSafe",
+    "target": [0, -10, 100, 110],
+    "interactionViewport": [0, 0, 100, 100],
+    "expected": true
+  },
+  {
+    "id": "full-safe-accepts-exactly-one-physical-pixel-residue",
+    "mode": "fullInteractionSafe",
+    "target": [0, 1709.8, 1080, 2093.8],
+    "interactionViewport": [0, 352, 1080, 2400],
+    "expected": true
+  },
+  {
+    "id": "full-safe-rejects-residue-above-one-physical-pixel",
+    "mode": "fullInteractionSafe",
+    "target": [0, 1709.81, 1080, 2093.81],
+    "interactionViewport": [0, 352, 1080, 2400],
+    "expected": false
+  }
+]

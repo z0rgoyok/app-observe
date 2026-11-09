@@ -1,0 +1,8 @@
+root = true
+
+[*.{kt,kts}]
+ktlint_standard_property-naming = disabled
+max_line_length = 160
+
+[**/src/test/**/*.kt]
+max_line_length = 260

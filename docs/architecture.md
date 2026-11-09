@@ -27,7 +27,10 @@ TypeScript DTO, Dart DTO и Dart-константы генерируются т�
 | `packages/android-bridge` | Debug-only AAR для Compose | Compose semantics, Android lifecycle и локальный HTTP server |
 | `packages/flutter-embedded-bridge` | Dart-пакет bridge для Flutter | Flutter semantics, UI actions и runtime-network binding |
 
-Текущий Node-код остаётся в корневом `src` до этапов 2–3. Каталоги целевых пакетов заводятся заранее и содержат границы ответственности; код переносится отдельными проверяемыми срезами.
+`packages/android-bridge` уже перенесён и собирается автономно. Он реализует
+protocol 18, UI-операции, optional network binding и start barrier. Текущий
+Node-код остаётся в корневом `src` до этапа 3; остальные целевые каталоги
+содержат зафиксированные границы ответственности.
 
 ## Направление зависимостей
 
@@ -41,12 +44,12 @@ core ──> bridge-client
   ├────> android-runtime ──> proxy-client
   └────> vitest
 
-FixPrice plugin ──> core ──> bridge-client
+Application plugin ──> core ──> bridge-client
 ```
 
 Правила:
 
-- `core` не импортирует ADB, Compose, Flutter или приложение FixPrice.
+- `core` не импортирует ADB, Compose, Flutter или конкретное приложение.
 - `bridge-client` не знает про запуск процессов и устройства.
 - `android-runtime` не содержит продуктовых сценариев и селекторов.
 - `proxy-client` не знает про Gradle, APK и UI.
@@ -75,6 +78,7 @@ FixPrice plugin ──> core ──> bridge-client
 | `npm test` | Поведение Node-модулей |
 | `npm run contracts:smoke` | HTTP-совместимость Flutter bridge и Node-клиента |
 | `npm run quality:flutter` | Анализ и тесты обоих Flutter-пакетов |
+| `npm run quality:android` | Lint, Kotlin-тесты, Node contract test и сборка AAR |
 | `npm run lint:all` | ESLint, Markdownlint, HTML, Python, `flutter analyze` и Dart-код |
 | `npm run quality:all` | Полная локальная проверка Node, Flutter и bridge-контракта |
 
