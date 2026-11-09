@@ -20,6 +20,7 @@ describe('AndroidDeviceRuntime', () => {
       if (command.includes('am force-stop')) return result('');
       if (command.includes('am start -W')) return result('Status: ok');
       if (command.includes('pidof')) return result('4242');
+      if (command.includes('shell settings put global')) return result('');
       if (command.includes('forward --remove')) return result('');
       if (command.includes('forward tcp:')) return result('');
       throw new Error(`unexpected command: ${command}`);
@@ -37,6 +38,11 @@ describe('AndroidDeviceRuntime', () => {
     await runtime.launch(TARGET, 500);
     expect(await runtime.waitForProcess(TARGET, { timeoutMs: 500 })).toBe('4242');
     await runtime.forward(47_001, 8_080);
+    await runtime.setHttpProxy('10.0.2.2', 18_888, 500);
+    await runtime.putGlobalSetting('app_observe_bridge_enabled', '1', 500);
+    await runtime.setAnimationsEnabled(false, 500);
+    await runtime.clearHttpProxy(500);
+    await runtime.setAnimationsEnabled(true, 500);
     const cleanup = await runtime.cleanup(TARGET);
 
     expect(cleanup.failures).toEqual([]);
@@ -49,6 +55,15 @@ describe('AndroidDeviceRuntime', () => {
       '-s emulator-5554 shell am start -W -n com.example.app/.MainActivity',
       '-s emulator-5554 shell pidof com.example.app',
       '-s emulator-5554 forward tcp:47001 tcp:8080',
+      '-s emulator-5554 shell settings put global http_proxy 10.0.2.2:18888',
+      '-s emulator-5554 shell settings put global app_observe_bridge_enabled 1',
+      '-s emulator-5554 shell settings put global window_animation_scale 0',
+      '-s emulator-5554 shell settings put global transition_animation_scale 0',
+      '-s emulator-5554 shell settings put global animator_duration_scale 0',
+      '-s emulator-5554 shell settings put global http_proxy :0',
+      '-s emulator-5554 shell settings put global window_animation_scale 1',
+      '-s emulator-5554 shell settings put global transition_animation_scale 1',
+      '-s emulator-5554 shell settings put global animator_duration_scale 1',
       '-s emulator-5554 forward --remove tcp:47001',
       '-s emulator-5554 shell am force-stop com.example.app',
     ]);
@@ -71,6 +86,10 @@ describe('AndroidDeviceRuntime', () => {
       'packageName is invalid',
     );
     await expect(runtime.forward(0)).rejects.toThrow('localPort is invalid');
+    await expect(runtime.setHttpProxy('bad host', 8_080)).rejects.toThrow('proxy host is invalid');
+    await expect(runtime.putGlobalSetting('bad setting', '1')).rejects.toThrow(
+      'global setting name is invalid',
+    );
     expect(runner.calls).toEqual([]);
   });
 });

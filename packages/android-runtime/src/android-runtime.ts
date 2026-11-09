@@ -161,6 +161,57 @@ export class AndroidDeviceRuntime {
     assertExitZero(result, 'adb pm grant');
   }
 
+  async setHttpProxy(
+    host: string,
+    port: number,
+    timeoutMs = this.commandTimeoutMs,
+  ): Promise<void> {
+    if (!/^[A-Za-z0-9.-]{1,253}$/u.test(host)) throw new TypeError('proxy host is invalid');
+    validatePort(port, 'proxyPort');
+    const result = await this.adb(
+      ['shell', 'settings', 'put', 'global', 'http_proxy', `${host}:${port}`],
+      timeoutMs,
+    );
+    assertExitZero(result, 'adb settings put global http_proxy');
+  }
+
+  async clearHttpProxy(timeoutMs = this.commandTimeoutMs): Promise<void> {
+    const result = await this.adb(
+      ['shell', 'settings', 'put', 'global', 'http_proxy', ':0'],
+      timeoutMs,
+    );
+    assertExitZero(result, 'adb settings put global http_proxy :0');
+  }
+
+  async putGlobalSetting(
+    name: string,
+    value: string,
+    timeoutMs = this.commandTimeoutMs,
+  ): Promise<void> {
+    if (!/^[A-Za-z][A-Za-z0-9_.]{0,127}$/u.test(name)) {
+      throw new TypeError('global setting name is invalid');
+    }
+    if (!/^[A-Za-z0-9_.:+-]{1,256}$/u.test(value)) {
+      throw new TypeError('global setting value is invalid');
+    }
+    const result = await this.adb(
+      ['shell', 'settings', 'put', 'global', name, value],
+      timeoutMs,
+    );
+    assertExitZero(result, `adb settings put global ${name}`);
+  }
+
+  async setAnimationsEnabled(enabled: boolean, timeoutMs = this.commandTimeoutMs): Promise<void> {
+    const value = enabled ? '1' : '0';
+    for (const name of [
+      'window_animation_scale',
+      'transition_animation_scale',
+      'animator_duration_scale',
+    ]) {
+      await this.putGlobalSetting(name, value, timeoutMs);
+    }
+  }
+
   async cleanup(target?: AndroidAppTarget): Promise<AndroidCleanupReport> {
     const failures: AndroidCleanupFailure[] = [];
     for (const port of [...this.forwardedPorts].reverse()) {

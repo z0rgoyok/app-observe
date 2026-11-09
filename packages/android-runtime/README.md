@@ -6,7 +6,7 @@
 
 - `CommandRunner` с bounded timeout и лимитом вывода;
 - `AndroidDeviceRuntime` для readiness, install, clear, force-stop, launch,
-  `adb forward`, process check и cleanup;
+  `adb forward`, process check, system proxy, global settings и cleanup;
 - typed ошибки для неуспешных команд;
 - тестирование всей ADB-механики через fake `CommandRunner`.
 
