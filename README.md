@@ -277,6 +277,7 @@ protocol 18 и подключается только к debug-варианту �
 | `npm run quality` | Проверяет актуальность DTO, архитектурные границы, TypeScript, ESLint и Node-тесты. Примеры входят в ESLint. |
 | `npm run quality:flutter` | Запускает `flutter analyze` и `flutter test` для обоих Flutter-пакетов. |
 | `npm run quality:android` | Собирает Node-клиент, проверяет Kotlin/Android и собирает AAR. |
+| `npm run test:stage3` | Проверяет workspace-пакеты и полный fake-device/fake-proxy сценарий. |
 | `npm run lint:all` | Проверяет TypeScript/JavaScript, JSON, YAML, Markdown, HTML, Python и Dart-код. |
 | `npm run quality:all` | Выполняет Node quality, Flutter quality и контрактный smoke. |
 | `npm run examples` | Выполняет три самостоятельных примера. |

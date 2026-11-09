@@ -49,6 +49,7 @@ interface OpenApiContract {
 
 interface PackageManifest {
   readonly scripts?: Readonly<Record<string, string>>;
+  readonly workspaces?: readonly string[];
   readonly devDependencies?: Readonly<Record<string, string>>;
   readonly version?: string;
 }
@@ -123,6 +124,23 @@ describe('канонический контракт bridge', () => {
       expect(existsSync(resolve(repositoryRoot, directory, 'README.md')), directory).toBe(true);
     }
   });
+
+  it('собирает и тестирует workspace-пакеты этапа 3', () => {
+    const rootManifest = readJson('package.json') as PackageManifest;
+    expect(rootManifest.workspaces).toEqual(expect.arrayContaining([
+      'packages/core',
+      'packages/android-runtime',
+      'packages/proxy-client',
+      'packages/vitest',
+    ]));
+    expect(rootManifest.scripts?.['build:packages']).toContain('tsc -b');
+    expect(rootManifest.scripts?.['test:stage3']).toContain('stage3.integration.test.ts');
+    for (const directory of ['core', 'android-runtime', 'proxy-client', 'vitest']) {
+      expect(existsSync(resolve(repositoryRoot, 'packages', directory, 'package.json'))).toBe(true);
+      expect(existsSync(resolve(repositoryRoot, 'packages', directory, 'src', 'index.ts'))).toBe(true);
+      expect(existsSync(resolve(repositoryRoot, 'packages', directory, 'test'))).toBe(true);
+    }
+  });
 });
 
 describe('инженерные границы репозитория', () => {
@@ -150,10 +168,11 @@ describe('инженерные границы репозитория', () => {
   });
 
   it('не содержит продуктовых привязок в общем репозитории', () => {
-    const forbiddenToken = ['fix', 'price'].join('');
-    const violations = findTextFiles(repositoryRoot).filter((path) =>
-      readFileSync(path, 'utf8').toLowerCase().includes(forbiddenToken),
-    );
+    const forbiddenPattern = /fix.?price|фикс.?прайс/iu;
+    const violations = findTextFiles(repositoryRoot).filter((path) => {
+      const relativePath = relative(repositoryRoot, path);
+      return forbiddenPattern.test(relativePath) || forbiddenPattern.test(readFileSync(path, 'utf8'));
+    });
     expect(violations.map((path) => relative(repositoryRoot, path))).toEqual([]);
   });
 

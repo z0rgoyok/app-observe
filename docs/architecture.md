@@ -28,9 +28,10 @@ TypeScript DTO, Dart DTO и Dart-константы генерируются т�
 | `packages/flutter-embedded-bridge` | Dart-пакет bridge для Flutter | Flutter semantics, UI actions и runtime-network binding |
 
 `packages/android-bridge` уже перенесён и собирается автономно. Он реализует
-protocol 18, UI-операции, optional network binding и start barrier. Текущий
-Node-код остаётся в корневом `src` до этапа 3; остальные целевые каталоги
-содержат зафиксированные границы ответственности.
+protocol 18, UI-операции, optional network binding и start barrier.
+`core`, `android-runtime`, `proxy-client` и `vitest` реализованы как workspace
+packages этапа 3. Корневой `src` остаётся публичной оболочкой и содержит
+bridge transport, recorder и совместимые subpath exports.
 
 ## Направление зависимостей
 
@@ -79,6 +80,7 @@ Application plugin ──> core ──> bridge-client
 | `npm run contracts:smoke` | HTTP-совместимость Flutter bridge и Node-клиента |
 | `npm run quality:flutter` | Анализ и тесты обоих Flutter-пакетов |
 | `npm run quality:android` | Lint, Kotlin-тесты, Node contract test и сборка AAR |
+| `npm run test:stage3` | Unit-тесты пакетов и полный fake-device/fake-proxy сценарий |
 | `npm run lint:all` | ESLint, Markdownlint, HTML, Python, `flutter analyze` и Dart-код |
 | `npm run quality:all` | Полная локальная проверка Node, Flutter и bridge-контракта |
 

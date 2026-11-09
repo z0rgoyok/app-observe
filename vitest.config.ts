@@ -4,6 +4,6 @@ export default defineConfig({
   test: {
     environment: 'node',
     fileParallelism: false,
-    include: ['test-vitest/**/*.test.ts'],
+    include: ['test-vitest/**/*.test.ts', 'packages/*/test/**/*.test.ts'],
   },
 });

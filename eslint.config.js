@@ -51,6 +51,7 @@ export default tseslint.config(
       'package-lock.json',
       'packages/**/.dart_tool/**',
       'packages/**/build/**',
+      'packages/**/dist/**',
     ],
   },
   // --- JavaScript, ESM-скрипты, тесты и конфигурация -----------------------
@@ -72,7 +73,7 @@ export default tseslint.config(
   },
   // --- TypeScript source: type-aware strict rules ---------------------------
   {
-    files: ['src/**/*.ts'],
+    files: ['src/**/*.ts', 'packages/*/src/**/*.ts'],
     extends: [
       eslint.configs.recommended,
       ...tseslint.configs.recommendedTypeChecked,
@@ -91,7 +92,7 @@ export default tseslint.config(
     rules: strictTypeScriptRules,
   },
   {
-    files: ['test-vitest/**/*.ts', 'vitest.config.ts'],
+    files: ['test-vitest/**/*.ts', 'packages/*/test/**/*.ts', 'vitest.config.ts'],
     extends: [
       eslint.configs.recommended,
       ...tseslint.configs.recommendedTypeChecked,

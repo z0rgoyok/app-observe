@@ -97,6 +97,30 @@
       "kind": "gradle",
       "status": "current",
       "manifest": "packages/android-bridge/build.gradle.kts"
+    },
+    {
+      "name": "@app-observe/core",
+      "kind": "npm",
+      "status": "current",
+      "manifest": "packages/core/package.json"
+    },
+    {
+      "name": "@app-observe/android-runtime",
+      "kind": "npm",
+      "status": "current",
+      "manifest": "packages/android-runtime/package.json"
+    },
+    {
+      "name": "@app-observe/proxy-client",
+      "kind": "npm",
+      "status": "current",
+      "manifest": "packages/proxy-client/package.json"
+    },
+    {
+      "name": "@app-observe/vitest",
+      "kind": "npm",
+      "status": "current",
+      "manifest": "packages/vitest/package.json"
     }
   ]
 }

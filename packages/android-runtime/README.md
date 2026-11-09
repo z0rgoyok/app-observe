@@ -1,8 +1,13 @@
-# android-runtime
+# @app-observe/android-runtime
 
-Статус: целевой пакет, код выделяется на этапе 3 из Pots runner.
+Управление Android-устройством без продуктовых знаний.
 
-Интерфейс: подготовка устройства, установка и запуск приложения, ADB forward, readiness и cleanup.
+Пакет предоставляет:
 
-Пакет скрывает платформенную механику и не содержит продуктовых селекторов,
-сценариев или проверок конкретного приложения.
+- `CommandRunner` с bounded timeout и лимитом вывода;
+- `AndroidDeviceRuntime` для readiness, install, clear, force-stop, launch,
+  `adb forward`, process check и cleanup;
+- typed ошибки для неуспешных команд;
+- тестирование всей ADB-механики через fake `CommandRunner`.
+
+Селекторы, bridge и сценарии приложения остаются снаружи.

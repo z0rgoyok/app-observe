@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "description": "Lightweight local observer for real HTTP exchanges and generic UI conditions (embedded bridge adapter optional).",
   "private": true,
+  "workspaces": [
+    "packages/core",
+    "packages/android-runtime",
+    "packages/proxy-client",
+    "packages/vitest"
+  ],
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -29,8 +35,9 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.vitest.json --noEmit",
+    "build": "npm run build:packages && node scripts/build.mjs",
+    "build:packages": "tsc -b packages/core packages/android-runtime packages/proxy-client packages/vitest",
+    "typecheck": "npm run build:packages && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.vitest.json --noEmit",
     "lint": "npm run lint:node && npm run lint:android",
     "lint:node": "npm run lint:eslint && npm run lint:markdown && npm run lint:html && npm run lint:python",
     "lint:android": "npm run lint:kotlin && npm run lint:xml && npm run lint:properties",
@@ -43,11 +50,12 @@
     "lint:properties": "node scripts/validate-java-properties.mjs",
     "lint:flutter": "cd packages/flutter-embedded-bridge && flutter analyze && cd ../flutter && flutter analyze",
     "lint:all": "npm run lint && npm run lint:flutter",
-    "quality": "npm run contracts:check && npm run test:architecture && npm run typecheck && npm run lint:node && npm test",
+    "quality": "npm run contracts:check && npm run test:architecture && npm run typecheck && npm run lint:node && npm test && npm run test:stage3",
     "quality:android": "npm run lint:android && npm run build && cd packages/android-bridge && ./gradlew :android-bridge:check :android-bridge:prepareDebugEmbeddedBridgeAar --no-daemon",
     "quality:flutter": "npm run lint:flutter && cd packages/flutter-embedded-bridge && flutter test && cd ../flutter && flutter test",
     "quality:all": "npm run quality && npm run quality:flutter && npm run quality:android && npm run contracts:smoke",
     "test:architecture": "vitest run test-vitest/architecture.test.ts",
+    "test:stage3": "npm run build && vitest run packages/core/test packages/android-runtime/test packages/proxy-client/test packages/vitest/test test-vitest/stage3.integration.test.ts",
     "test:vitest": "vitest run",
     "pretest": "npm run build",
     "test": "node --test --test-concurrency=1 test/*/*.test.mjs",
@@ -60,6 +68,9 @@
     "contracts:smoke": "npm run build && cd packages/flutter-embedded-bridge && flutter test contract_test/bridge_contract_test.dart",
     "device:ios": "node scripts/ios-device-tui.mjs",
     "device:gui": "node scripts/ios-device-gui.mjs"
+  },
+  "dependencies": {
+    "@app-observe/core": "0.1.0"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.0.0",
