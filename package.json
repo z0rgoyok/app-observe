@@ -28,6 +28,22 @@
     "./embedded-bridge": {
       "types": "./dist/embedded-bridge.d.ts",
       "import": "./dist/embedded-bridge.js"
+    },
+    "./scenario": {
+      "types": "./dist/scenario.d.ts",
+      "import": "./dist/scenario.js"
+    },
+    "./android-runtime": {
+      "types": "./dist/android-runtime.d.ts",
+      "import": "./dist/android-runtime.js"
+    },
+    "./proxy-client": {
+      "types": "./dist/proxy-client.d.ts",
+      "import": "./dist/proxy-client.js"
+    },
+    "./vitest": {
+      "types": "./dist/vitest.d.ts",
+      "import": "./dist/vitest.js"
     }
   },
   "files": [
@@ -70,7 +86,10 @@
     "device:gui": "node scripts/ios-device-gui.mjs"
   },
   "dependencies": {
-    "@app-observe/core": "0.1.0"
+    "@app-observe/android-runtime": "0.1.0",
+    "@app-observe/core": "0.1.0",
+    "@app-observe/proxy-client": "0.1.0",
+    "@app-observe/vitest": "0.1.0"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "13.0.0",

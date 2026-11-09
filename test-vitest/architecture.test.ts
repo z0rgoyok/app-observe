@@ -48,6 +48,7 @@ interface OpenApiContract {
 }
 
 interface PackageManifest {
+  readonly exports?: Readonly<Record<string, unknown>>;
   readonly scripts?: Readonly<Record<string, string>>;
   readonly workspaces?: readonly string[];
   readonly devDependencies?: Readonly<Record<string, string>>;
@@ -182,6 +183,13 @@ describe('инженерные границы репозитория', () => {
     expect(rootManifest.devDependencies?.['vitest']).toMatch(/^\d+\.\d+\.\d+$/);
     expect(rootManifest.scripts?.['quality']).toContain('test:architecture');
     expect(rootManifest.scripts?.['test:architecture']).toContain('vitest run');
+  });
+
+  it('публикует stage 3 packages через стабильные subpath exports', () => {
+    const rootManifest = readJson('package.json') as PackageManifest;
+    for (const subpath of ['./scenario', './android-runtime', './proxy-client', './vitest']) {
+      expect(rootManifest.exports?.[subpath], subpath).toBeDefined();
+    }
   });
 
   it('линтит каждый текстовый тип файлов и объединяет проверки', () => {

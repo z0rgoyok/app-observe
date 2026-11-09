@@ -218,6 +218,10 @@ npm install --no-save --package-lock=false --ignore-scripts --install-links=fals
 | `app-observe` | `startRecorder`, `capture`, `watch`, данные HTTP-обменов. |
 | `app-observe/ui` | `waitFor` — дождаться условия; `act` — выполнить действие и дождаться условия. |
 | `app-observe/embedded-bridge` | Подключение к Flutter bridge, поиск по тегам, нажатия, ввод текста и настройка сети. |
+| `app-observe/scenario` | Сценарные шаги, deadline, evidence и итоговый отчёт. |
+| `app-observe/android-runtime` | ADB lifecycle и команды устройства. |
+| `app-observe/proxy-client` | Bounded ScenarioSession client. |
+| `app-observe/vitest` | Fixtures, artifacts и запуск сценариев в Vitest. |
 
 Flutter-пакет находится в [packages/flutter-embedded-bridge](packages/flutter-embedded-bridge/README.md).
 Для его подключения можно закрепить редакцию в `pubspec.yaml`:
