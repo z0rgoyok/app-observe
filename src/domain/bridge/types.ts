@@ -1,4 +1,15 @@
-import type { UiNodeDto, ScreenModelDto, SelectorDto, SelectorKindDto, ObservationKindDto, ObservationMatchDto, ActionResponseDto, HealthResponseDto } from '../../protocol/generated/bridge-dtos.js';
+import type {
+  ActionResponseDto,
+  HealthResponseDto,
+  ObservationKindDto,
+  ObservationMatchDto,
+  ScreenModelDto,
+  ScrollBudgetDto,
+  SelectorDto,
+  SelectorKindDto,
+  UiNodeDto,
+  VisibilityKindDto,
+} from '../../protocol/generated/bridge-dtos.js';
 import type { Condition } from '../ui.js';
 import type {
   BindingActivationProof,
@@ -73,6 +84,14 @@ export type TapResult = Pick<ActionResponseDto,
   'status' | 'attempts' | 'matchedCount' | 'screenId' | 'stopReason'
 >;
 
+export interface ScrollOptions {
+  gestureCap?: number;
+  visibility?: VisibilityKindDto;
+  progressTimeoutMs?: number;
+}
+
+export type ScrollResult = TapResult & { readonly scrollBudget: ScrollBudgetDto };
+
 export type WaitHealthOptions = OperationOptions;
 
 export interface EmbeddedBridgeClient {
@@ -113,6 +132,7 @@ export interface EmbeddedBridgeClient {
   anyOf(entries: readonly AnyOfEntry[]): Condition<AnyOfObservation>;
   tap(selector: TapSelector): Promise<TapResult>;
   setTextSelector(selector: TapSelector, text: string): Promise<TapResult>;
+  scrollToSelector(selector: TapSelector, options?: ScrollOptions): Promise<ScrollResult>;
   reset(): void;
 }
 

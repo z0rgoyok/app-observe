@@ -25,6 +25,8 @@ import type {
   AnyOfObservation,
   TapSelector,
   TapResult,
+  ScrollOptions,
+  ScrollResult,
   WaitHealthOptions,
   EmbeddedBridgeClient,
   UiCondition,
@@ -40,6 +42,8 @@ import {
   actionResult,
   matchesObservation,
   parseUiNode,
+  scrollResult,
+  isAvailabilityError,
   optionalString,
 } from '../../infrastructure/bridge/wire.js';
 import { wirePost } from '../../infrastructure/bridge/transport.js';
@@ -371,6 +375,16 @@ class EmbeddedBridgeClientImpl implements EmbeddedBridgeClient {
     return actionResult(body, 'setTextSelector');
   }
 
+  async scrollToSelector(selector: TapSelector, options: ScrollOptions = {}): Promise<ScrollResult> {
+    const body = await this.post('/scroll-to-selector', {
+      selector: { kind: selector.kind, value: selector.value },
+      gestureCap: options.gestureCap ?? 8,
+      visibility: { kind: options.visibility ?? 'presented' },
+      progressTimeoutMs: options.progressTimeoutMs ?? 1_000,
+    });
+    return scrollResult(body);
+  }
+
   // -------------------------------------------------------------------------
   // Транспорт: deadline/AbortSignal на каждом запросе + envelope-валидация
   // -------------------------------------------------------------------------
@@ -452,13 +466,3 @@ class EmbeddedBridgeClientImpl implements EmbeddedBridgeClient {
 
 }
 
-/** Только ошибки доступности перезапускаемы в waitHealth. */
-function isAvailabilityError(error: unknown): boolean {
-  return (
-    error instanceof BridgeWireError &&
-    (error.status === 0 ||
-      error.status === 502 ||
-      error.status === 503 ||
-      error.status === 504)
-  );
-}

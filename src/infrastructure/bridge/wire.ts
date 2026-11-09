@@ -1,5 +1,10 @@
-import { BridgeEnvelopeError, BridgePreflightError, BridgeActionError } from '../../domain/bridge/errors.js';
-import type { UiNode, ConditionOptions, BridgeHealth, TapResult } from '../../domain/bridge/types.js';
+import {
+  BridgeActionError,
+  BridgeEnvelopeError,
+  BridgePreflightError,
+  BridgeWireError,
+} from '../../domain/bridge/errors.js';
+import type { UiNode, ConditionOptions, BridgeHealth, TapResult, ScrollResult } from '../../domain/bridge/types.js';
 
 export function parseHealthSection(
   value: unknown,
@@ -28,6 +33,14 @@ export function matchesObservation(
   }
   if (options.unique === true) return matched.length === 1;
   return true;
+}
+
+/** Только ошибки доступности перезапускаемы в waitHealth. */
+export function isAvailabilityError(error: unknown): boolean {
+  return (
+    error instanceof BridgeWireError &&
+    (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504)
+  );
 }
 
 function matchesNode(
@@ -158,4 +171,27 @@ export function actionResult(body: Record<string, unknown>, action: string): Tap
     screenId: optionalString(body['screenId']),
     stopReason,
   };
+}
+
+export function scrollResult(body: Record<string, unknown>): ScrollResult {
+  const result = actionResult(body, 'scrollToSelector');
+  const budget = body['scrollBudget'];
+  if (typeof budget !== 'object' || budget === null) {
+    throw new BridgeEnvelopeError('/scroll-to-selector response is missing scrollBudget');
+  }
+  const record = budget as Record<string, unknown>;
+  return {
+    ...result,
+    scrollBudget: {
+      requestedGestureCap: numberField(record, 'requestedGestureCap'),
+      appliedGestureCap: numberField(record, 'appliedGestureCap'),
+      performedSwipes: numberField(record, 'performedSwipes'),
+    },
+  };
+}
+
+function numberField(body: Record<string, unknown>, field: string): number {
+  const value = body[field];
+  if (typeof value !== 'number') throw new BridgeEnvelopeError(`${field} must be a number`);
+  return value;
 }

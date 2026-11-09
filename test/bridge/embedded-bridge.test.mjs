@@ -126,8 +126,9 @@ async function startFakeBridge({ onObserve, tapResult, protocolVersion = '18', m
       reply(200, { capturedAtEpochMs: 2, screenId: 'screen-1', source: 'semantics', projections });
       return;
     }
-    if (req.url === '/tap-selector' || req.url === '/set-text-selector') {
-      (req.url === '/tap-selector' ? seen.taps : seen.textWrites).push(payload);
+    if (req.url === '/tap-selector' || req.url === '/set-text-selector' || req.url === '/scroll-to-selector') {
+      if (req.url === '/tap-selector') seen.taps.push(payload);
+      if (req.url === '/set-text-selector') seen.textWrites.push(payload);
       const result = tapResult ?? { status: 'success', stopReason: null, attempts: 1 };
       if (result.status === 'success') {
         reply(200, {
@@ -139,6 +140,7 @@ async function startFakeBridge({ onObserve, tapResult, protocolVersion = '18', m
           matchedCount: result.matchedCount ?? 1,
           nodes: [node({ text: 'tapped' })],
           proofSnapshot: { screenId: 'screen-2', source: 'semantics', capturedAtEpochMs: 3, root: node({}) },
+          scrollBudget: { requestedGestureCap: payload.gestureCap ?? 0, appliedGestureCap: 1, performedSwipes: 1 },
         });
       } else {
         reply(200, {
@@ -418,4 +420,20 @@ test('setTextSelector sends selector and exact text; rejects failed action', asy
     await assert.rejects(bridge.setTextSelector(selector, 'x'), error =>
       error instanceof BridgeActionError && error.stopReason === 'not-editable');
   } finally { await fake.close(); }
+});
+
+test('scrollToSelector sends bounded gesture options and returns scroll budget', async () => {
+  const fake = await startFakeBridge({});
+  try {
+    const ui = createEmbeddedBridgeClient({ url: fake.url, expectedBridgeInstanceId: INSTANCE });
+    await ui.health();
+    const result = await ui.scrollToSelector(
+      { kind: 'testTag', value: 'paymentMethodBlock' },
+      { gestureCap: 3, visibility: 'fullInteractionSafe', progressTimeoutMs: 750 },
+    );
+    assert.equal(result.status, 'success');
+    assert.deepEqual(result.scrollBudget, { requestedGestureCap: 3, appliedGestureCap: 1, performedSwipes: 1 });
+  } finally {
+    await fake.close();
+  }
 });
