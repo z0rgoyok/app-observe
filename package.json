@@ -30,9 +30,19 @@
   "sideEffects": false,
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint .",
-    "quality": "npm run contracts:check && npm run typecheck && npm run lint && npm test",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.vitest.json --noEmit",
+    "lint": "npm run lint:eslint && npm run lint:markdown && npm run lint:html && npm run lint:python",
+    "lint:eslint": "eslint . --max-warnings=0",
+    "lint:markdown": "markdownlint-cli2",
+    "lint:html": "html-validate scripts/ios-device-gui.html",
+    "lint:python": "ruff check --no-cache scripts",
+    "lint:flutter": "cd packages/flutter-embedded-bridge && flutter analyze && cd ../flutter && flutter analyze",
+    "lint:all": "npm run lint && npm run lint:flutter",
+    "quality": "npm run contracts:check && npm run test:architecture && npm run typecheck && npm run lint && npm test",
+    "quality:flutter": "npm run lint:flutter && cd packages/flutter-embedded-bridge && flutter test && cd ../flutter && flutter test",
+    "quality:all": "npm run quality && npm run quality:flutter && npm run contracts:smoke",
+    "test:architecture": "vitest run test-vitest/architecture.test.ts",
+    "test:vitest": "vitest run",
     "pretest": "npm run build",
     "test": "node --test --test-concurrency=1 test/*/*.test.mjs",
     "examples": "npm run build && node examples/01-catalog.mjs && node examples/02-checkout.mjs && node examples/03-search-race.mjs",
@@ -51,8 +61,14 @@
     "@types/node": "^26.5.0",
     "ajv": "8.20.0",
     "eslint": "^10.10.0",
+    "eslint-plugin-jsonc": "3.4.2",
+    "eslint-plugin-yml": "3.10.0",
     "globals": "^17.12.0",
+    "html-validate": "11.21.0",
+    "markdownlint-cli2": "0.24.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.70.0"
+    "typescript-eslint": "^8.70.0",
+    "vite": "8.3.6",
+    "vitest": "5.1.0"
   }
 }

@@ -1,6 +1,6 @@
 # Справочник app-observe
 
-[README и запускаемые примеры](../README.md) · [Карта файлов](../FILE_MAP.md)
+[README и запускаемые примеры](../README.md) · [Архитектура](architecture.md)
 
 ## Запись HTTP
 

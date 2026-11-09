@@ -1,6 +1,8 @@
 dist/
 node_modules/
 .artifacts/
+.vite/
+.ruff_cache/
 *.tsbuildinfo
 .DS_Store
 coverage/

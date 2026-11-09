@@ -7,7 +7,7 @@
 который встраивается в debug/profile-сборку приложения.
 
 [Подключение](#подключение) · [Запускаемые примеры](#запускаемые-примеры) ·
-[Справочник API](docs/api.md) · [Карта файлов](FILE_MAP.md)
+[Справочник API](docs/api.md) · [Архитектура](docs/architecture.md)
 
 ## Локальная проверка на iPhone
 
@@ -259,11 +259,21 @@ dev_dependencies:
 [TypeScript DTO](src/protocol/generated/bridge-dtos.ts) и
 [Dart DTO](packages/flutter-embedded-bridge/lib/src/protocol/generated/bridge_dtos.dart).
 Ресурсные ограничения находятся в [contracts/manifest.json](contracts/manifest.json).
+Владельцы групп маршрутов, версии адаптеров и отложенные расширения зафиксированы в
+[contracts/compatibility.json](contracts/compatibility.json).
+
+Границы будущего монорепозитория и направление зависимостей описаны в
+[архитектуре](docs/architecture.md). Правило закрепления consumers на точном Git SHA и
+порядок выпуска находятся в [документе о версионировании](docs/versioning.md).
 
 | Команда из корня | Результат |
 |---|---|
 | `npm run contracts:generate` | Обновляет DTO обеих сторон и Dart-константы. |
-| `npm run quality` | Проверяет актуальность DTO, TypeScript, ESLint и Node-тесты. Примеры входят в ESLint. |
+| `npm run test:architecture` | Проверяет покрытие контракта, версии пакетов и целевую структуру через Vitest. |
+| `npm run quality` | Проверяет актуальность DTO, архитектурные границы, TypeScript, ESLint и Node-тесты. Примеры входят в ESLint. |
+| `npm run quality:flutter` | Запускает `flutter analyze` и `flutter test` для обоих Flutter-пакетов. |
+| `npm run lint:all` | Проверяет TypeScript/JavaScript, JSON, YAML, Markdown, HTML, Python и Dart-код. |
+| `npm run quality:all` | Выполняет Node quality, Flutter quality и контрактный smoke. |
 | `npm run examples` | Выполняет три самостоятельных примера. |
 | `npm run contracts:smoke` | Проверяет ответы 18 маршрутов через HTTP между Dart bridge и Node-клиентом; нужен Flutter SDK. |
 | `cd packages/flutter-embedded-bridge && flutter analyze && flutter test` | Проверяет Flutter-пакет. |
@@ -274,6 +284,5 @@ Recorder рассчитан на конечные HTTP/1.x-обмены с од�
 HTTPS/CONNECT, WebSocket и SSE требуют других транспортных адаптеров.
 
 Подробности `watch`, чтения тел, ошибок, таймаутов и сетевой активации находятся
-в [справочнике API](docs/api.md). Код организован по слоям; начните с
-[карты репозитория](FILE_MAP.md), [Node-кода](src/FILE_MAP.md) или
-[Flutter-кода](packages/flutter-embedded-bridge/lib/src/FILE_MAP.md).
+в [справочнике API](docs/api.md). Границы модулей и порядок развития описаны
+в [архитектуре](docs/architecture.md).

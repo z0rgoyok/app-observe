@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "protocol": {
+    "version": "18",
+    "contractPath": "contracts/bridge.openapi.json",
+    "changePolicy": "increment for every route, capability, or wire-model change that must be accepted by both sides"
+  },
+  "routeGroups": {
+    "lifecycle": {
+      "owner": "bridge",
+      "routes": [
+        "/health",
+        "/await-idle",
+        "/shutdown"
+      ]
+    },
+    "uiObservation": {
+      "owner": "bridge",
+      "routes": [
+        "/observe",
+        "/snapshot"
+      ]
+    },
+    "uiMutation": {
+      "owner": "bridge",
+      "routes": [
+        "/tap-selector",
+        "/set-text-selector",
+        "/set-focused-text",
+        "/scroll-to-selector"
+      ]
+    },
+    "startBarrier": {
+      "owner": "android-runtime",
+      "routes": [
+        "/runtime-start-barrier/status",
+        "/runtime-start-barrier/activate"
+      ]
+    },
+    "runtimeNetwork": {
+      "owner": "proxy-client",
+      "routes": [
+        "/runtime-network/status",
+        "/runtime-network/register",
+        "/runtime-network/renew",
+        "/runtime-network/quiesce",
+        "/runtime-network/bind",
+        "/runtime-network/terminal-quiesce",
+        "/runtime-network/restore"
+      ]
+    }
+  },
+  "pendingExtensions": [
+    {
+      "path": "/semantic-scroll",
+      "sourceRepository": "bridge.tich.app",
+      "sourceContract": ".agents/skills/bridge-tich-app/references/openapi.json",
+      "targetStage": 2,
+      "reason": "Переносится вместе с Android Compose bridge; при включении в общий контракт протокол получает следующую версию."
+    }
+  ],
+  "adapters": [
+    {
+      "id": "flutter-embedded-bridge",
+      "status": "current",
+      "protocolVersion": "18",
+      "packageManifest": "packages/flutter-embedded-bridge/pubspec.yaml"
+    },
+    {
+      "id": "android-bridge",
+      "status": "migration-source",
+      "protocolVersion": "1",
+      "sourceRepository": "bridge.tich.app"
+    }
+  ],
+  "packages": [
+    {
+      "name": "app-observe",
+      "kind": "npm",
+      "status": "current",
+      "manifest": "package.json"
+    },
+    {
+      "name": "scenario_runner_flutter_embedded_bridge",
+      "kind": "pub",
+      "status": "current",
+      "manifest": "packages/flutter-embedded-bridge/pubspec.yaml"
+    },
+    {
+      "name": "app_observe_flutter",
+      "kind": "pub",
+      "status": "current",
+      "manifest": "packages/flutter/pubspec.yaml"
+    }
+  ]
+}
