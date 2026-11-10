@@ -26,6 +26,7 @@ export interface FixtureFallbackRule {
   readonly method: string;
   readonly path: string;
   readonly fixture?: string;
+  readonly body?: unknown;
   readonly status?: number;
   readonly bodyMode?: 'empty';
 }

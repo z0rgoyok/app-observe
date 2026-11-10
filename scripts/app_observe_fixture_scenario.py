@@ -29,7 +29,9 @@ class FixtureScenario:
         fallbacks = json.loads(fallbacks_path.read_text(encoding="utf-8")) if fallbacks_path else {"rules": []}
         if not isinstance(fallbacks, dict) or not isinstance(fallbacks.get("rules"), list):
             raise ValueError("fallbacks must contain a rules array")
-        self.fallback_rules = [{**rule, "_fallback": True} for rule in fallbacks["rules"]]
+        self.fallback_rules = [{**rule, "_fallback": True,
+                                **({"_inlineBody": rule["body"]} if "body" in rule else {})}
+                               for rule in fallbacks["rules"]]
 
     def handle(
         self,

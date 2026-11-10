@@ -28,7 +28,7 @@ class FallbackRulesTest(unittest.TestCase):
                 {"method": method, "path": path, "fixture": "fallback.json"}
                 for method, path in [("GET", "/new"), ("POST", "/body"),
                                      *(("GET", rule["path"]) for rule in rules)]
-            ]}), encoding="utf-8")
+            ] + [{"method": "GET", "path": "/inline", "body": {"methods": [{"id": 3}]}}]}), encoding="utf-8")
             journal = root / "journal.jsonl"
             subject = FixtureScenario(scenario, root, journal, fallbacks_path=fallbacks)
 
@@ -41,6 +41,7 @@ class FallbackRulesTest(unittest.TestCase):
             self.assertEqual(subject.handle("POST", "/body", "other value")[0], 403)
             self.assertEqual(subject.handle("POST", "/new", "")[0], 403)
             self.assertEqual(subject.handle("GET", "/unknown", "")[0], 403)
+            self.assertEqual(json.loads(subject.handle("GET", "/inline", "")[1]), {"methods": [{"id": 3}]})
             entries = [json.loads(line) for line in journal.read_text().splitlines()]
             self.assertEqual(entries[0]["ruleSource"], "fallback")
             self.assertEqual(entries[1]["ruleSource"], "scenario")
