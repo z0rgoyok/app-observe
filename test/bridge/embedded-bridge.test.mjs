@@ -48,7 +48,7 @@ function node(overrides = {}) {
 }
 
 /** Fake bridge: /health, /snapshot, /observe, /tap-selector. */
-async function startFakeBridge({ onObserve, tapResult, protocolVersion = '18', mutableInstance = null }) {
+async function startFakeBridge({ onObserve, onSnapshot, tapResult, protocolVersion = '18', mutableInstance = null }) {
   let currentInstance = INSTANCE;
   const seen = { observes: [], taps: [], textWrites: [], snapshots: 0 };
   const server = http.createServer(async (req, res) => {
@@ -88,7 +88,7 @@ async function startFakeBridge({ onObserve, tapResult, protocolVersion = '18', m
           screenId: 'screen-1',
           source: 'semantics',
           capturedAtEpochMs: 1,
-          root: node({
+          root: onSnapshot?.() ?? node({
             text: 'Root',
             children: [
               node({ testTag: 'pattita.nav.profile', text: 'Профиль' }),
@@ -436,4 +436,19 @@ test('scrollToSelector sends bounded gesture options and returns scroll budget',
   } finally {
     await fake.close();
   }
+});
+
+test('snapshot preserves state, text spans and clipping metadata from the actual wire response', async () => {
+  const state = { focused: 'true' };
+  const textSpans = [{ start: 0, end: 4, text: 'Info', colorHex: '#1BAD4B' }];
+  const interactionViewport = { left: 0, top: 10, right: 100, bottom: 40 };
+  const fake = await startFakeBridge({ onSnapshot: () => node({ state, textSpans,
+    interactionGeometry: { interactionViewport } }) });
+  try {
+    const ui = createEmbeddedBridgeClient({ url: fake.url, expectedBridgeInstanceId: INSTANCE });
+    const snapshot = await ui.snapshot();
+    assert.deepEqual(snapshot.root.state, state);
+    assert.deepEqual(snapshot.root.textSpans, textSpans);
+    assert.deepEqual(snapshot.root.interactionGeometry.interactionViewport, interactionViewport);
+  } finally { await fake.close(); }
 });

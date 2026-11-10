@@ -1,4 +1,6 @@
 import { Deadline, TimeoutError, sleep } from '@app-observe/core';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import type { CommandRequest, CommandResult, CommandRunner } from './process.js';
 
 export interface AndroidRuntimeOptions {
@@ -72,8 +74,18 @@ export class AndroidDeviceRuntime {
     }
   }
 
-  async installApk(apkPath: string, timeoutMs = this.commandTimeoutMs): Promise<void> {
+  async installApk(apkPath: string, timeoutMs = this.commandTimeoutMs, target?: AndroidAppTarget): Promise<void> {
     if (apkPath.trim().length === 0) throw new TypeError('apkPath must not be empty');
+    if (target !== undefined) {
+      validateTarget(target);
+      const installed = await this.adb(['shell', 'pm', 'path', target.packageName], timeoutMs);
+      const base = installed.stdout.split('\n').map((line) => line.replace(/^package:/u, '').trim())
+        .find((path) => path.endsWith('/base.apk'));
+      if (installed.exitCode === 0 && base !== undefined) {
+        const deviceHash = await this.adb(['shell', 'sha256sum', base], timeoutMs);
+        if (deviceHash.exitCode === 0 && deviceHash.stdout.trim().split(/\s/u)[0] === await fileSha256(apkPath)) return;
+      }
+    }
     const result = await this.adb(['install', '-r', '-g', apkPath], timeoutMs);
     assertExitZero(result, 'adb install');
   }
@@ -245,6 +257,15 @@ export class AndroidDeviceRuntime {
     };
     return this.runner.run(request);
   }
+}
+
+async function fileSha256(path: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path)) {
+    if (!Buffer.isBuffer(chunk)) throw new TypeError('APK stream returned non-binary data');
+    hash.update(chunk);
+  }
+  return hash.digest('hex');
 }
 
 function assertExitZero(result: CommandResult, operation: string): void {

@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   AndroidDeviceRuntime,
   AndroidRuntimeError,
@@ -79,6 +83,7 @@ describe('AndroidDeviceRuntime', () => {
     } satisfies Partial<AndroidRuntimeError>);
   });
 
+
   it('проверяет app target и порты до запуска команды', async () => {
     const runner = new FakeRunner(() => result(''));
     const runtime = new AndroidDeviceRuntime({ runner });
@@ -92,6 +97,30 @@ describe('AndroidDeviceRuntime', () => {
     );
     expect(runner.calls).toEqual([]);
   });
+});
+
+describe('APK installation identity', () => {
+  it.each([true, false])('переиспользует APK только при совпадении SHA-256: %s', async (matches) => {
+    const directory = await mkdtemp(join(tmpdir(), 'app-observe-apk-'));
+    const apk = join(directory, 'application.apk');
+    const bytes = Buffer.from('candidate APK');
+    await writeFile(apk, bytes);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const runner = new FakeRunner((request) => {
+      const args = request.args.join(' ');
+      if (args.includes('pm path')) return result('package:/data/app/example/base.apk');
+      if (args.includes('sha256sum')) return result(`${matches ? sha256 : '0'.repeat(64)}  /data/app/example/base.apk`);
+      if (args.includes('install -r -g')) return result('Success');
+      throw new Error(`unexpected command: ${args}`);
+    });
+    try {
+      await new AndroidDeviceRuntime({ runner }).installApk(apk, undefined, TARGET);
+      expect(runner.calls.some((call) => call.args[0] === 'install')).toBe(!matches);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+
 });
 
 class FakeRunner implements CommandRunner {

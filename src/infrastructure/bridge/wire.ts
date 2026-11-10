@@ -4,7 +4,7 @@ import {
   BridgePreflightError,
   BridgeWireError,
 } from '../../domain/bridge/errors.js';
-import type { UiNode, ConditionOptions, BridgeHealth, TapResult, ScrollResult } from '../../domain/bridge/types.js';
+import type { UiNode, UiTextSpan, ConditionOptions, BridgeHealth, TapResult, ScrollResult } from '../../domain/bridge/types.js';
 
 export function parseHealthSection(
   value: unknown,
@@ -75,6 +75,13 @@ export function parseUiNode(value: Record<string, unknown>): UiNode {
     clickable: optionalBoolean(value['clickable']),
     enabled: optionalBoolean(value['enabled']),
     source: optionalString(value['source']),
+    ...(Array.isArray(value['textSpans']) ? { textSpans: parseTextSpans(value['textSpans']) } : {}),
+    ...(typeof value['state'] === 'object' && value['state'] !== null
+      ? { state: parseNodeState(value['state']) } : {}),
+    ...(typeof value['interactionGeometry'] === 'object' && value['interactionGeometry'] !== null
+      ? { interactionGeometry: { interactionViewport: parseBounds(
+        (value['interactionGeometry'] as Record<string, unknown>)['interactionViewport'],
+      ) } } : {}),
   };
   const children = value['children'];
   if (Array.isArray(children)) {
@@ -84,6 +91,23 @@ export function parseUiNode(value: Record<string, unknown>): UiNode {
     };
   }
   return node;
+}
+
+function parseNodeState(value: object): Readonly<Record<string, string>> {
+  const entries = Object.entries(value) as [string, unknown][];
+  if (entries.some(([, item]) => typeof item !== 'string')) throw new TypeError('bridge node state must contain strings');
+  return Object.fromEntries(entries) as Record<string, string>;
+}
+
+function parseTextSpans(value: readonly unknown[]): readonly UiTextSpan[] {
+  return value.map((item) => {
+    if (typeof item !== 'object' || item === null) throw new TypeError('invalid bridge text span');
+    const span = item as Record<string, unknown>;
+    if (typeof span['start'] !== 'number' || typeof span['end'] !== 'number' || typeof span['text'] !== 'string') {
+      throw new TypeError('bridge text span must contain start, end and text');
+    }
+    return { start: span['start'], end: span['end'], text: span['text'], colorHex: optionalString(span['colorHex']) };
+  });
 }
 
 function parseBounds(

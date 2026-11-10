@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { nodeStateCondition, textSpanCondition, scrollUntilTextsVisible, containsVisibleText } from 'app-observe/embedded-bridge';
+
+function node(overrides = {}) {
+  return { stableId: null, testTag: null, accessibilityId: null, text: null, contentDescription: null,
+    role: null, bounds: { left: 0, top: 0, right: 100, bottom: 100 }, visible: true,
+    scrollable: false, clickable: false, enabled: true, source: 'test', children: [], ...overrides };
+}
+
+function screen(child) {
+  return { screenId: 'test', source: 'test', capturedAtEpochMs: 1, root: node({ children: [child] }) };
+}
+
+test('hidden semantic text cannot satisfy visible text expectations', () => {
+  const hidden = node({ text: 'Expected', visible: false });
+  assert.equal(containsVisibleText(node({ children: [hidden] }), 'Expected'), false);
+  hidden.visible = true;
+  assert.equal(containsVisibleText(node({ children: [hidden] }), 'Expected'), true);
+});
+
+test('node state requires actual enabled state and enough visible height after clipping', async () => {
+  const child = node({ testTag: 'button', enabled: false,
+    interactionGeometry: { interactionViewport: { left: 0, top: 80, right: 100, bottom: 100 } } });
+  const bridge = { snapshot: async () => screen(child) };
+  const condition = nodeStateCondition(bridge, { kind: 'testTag', value: 'button' },
+    { enabled: false, minVisibleHeightPx: 40 });
+  assert.equal(condition.satisfied(await condition.read()), false);
+  child.interactionGeometry.interactionViewport.top = 0;
+  assert.equal(condition.satisfied(await condition.read()), true);
+  child.enabled = null;
+  assert.equal(condition.satisfied(await condition.read()), false);
+});
+
+test('span checks reject wrong color, missing metadata and hidden text', async () => {
+  const child = node({ text: 'Warehouse\n info',
+    textSpans: [{ start: 10, end: 14, text: 'info', colorHex: '#1BAD4B' }] });
+  const condition = textSpanCondition({ snapshot: async () => screen(child) }, {
+    text: 'Warehouse info', spanText: 'info', colorHex: '#FF1BAD4B', normalizeWhitespace: true,
+  });
+  assert.equal(condition.satisfied(await condition.read()), true);
+  child.textSpans[0].colorHex = '#000000';
+  assert.equal(condition.satisfied(await condition.read()), false);
+  child.textSpans = [];
+  assert.equal(condition.satisfied(await condition.read()), false);
+  child.visible = false;
+  assert.equal(condition.satisfied(await condition.read()), false);
+});
+
+test('multiple scroll targets share one gesture cap and are checked on the final screen', async () => {
+  const first = node({ text: 'First', visible: false });
+  const second = node({ text: 'Second', visible: false });
+  const caps = [];
+  const bridge = {
+    snapshot: async () => ({ ...screen(first), root: node({ children: [first, second] }) }),
+    scrollToSelector: async (selector, options) => {
+      caps.push(options.gestureCap);
+      (selector.value === 'First' ? first : second).visible = true;
+      return { scrollBudget: { performedSwipes: 1 } };
+    },
+  };
+  await scrollUntilTextsVisible(bridge, ['First', 'Second'],
+    { match: 'exact', mode: 'all', gestureCap: 3, timeoutMs: 1_000 });
+  assert.deepEqual(caps, [3, 2]);
+  assert.equal(first.visible && second.visible, true);
+});

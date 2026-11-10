@@ -44,7 +44,16 @@ export type BridgeHealth = Pick<HealthResponseDto,
 export type UiNode = Omit<UiNodeDto, 'state' | 'children'> & {
   readonly state?: UiNodeDto['state'];
   readonly children?: readonly UiNode[];
+  readonly textSpans?: readonly UiTextSpan[];
+  readonly interactionGeometry?: { readonly interactionViewport: UiNodeDto['bounds'] };
 };
+
+export interface UiTextSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+  readonly colorHex: string | null;
+}
 
 export type ScreenModel = Pick<ScreenModelDto, 'screenId'> & {
   readonly source: ScreenModelDto['source'] | null;

@@ -25,6 +25,10 @@
       "types": "./dist/ui.d.ts",
       "import": "./dist/ui.js"
     },
+    "./assertions": {
+      "types": "./dist/assertions.d.ts",
+      "import": "./dist/assertions.js"
+    },
     "./embedded-bridge": {
       "types": "./dist/embedded-bridge.d.ts",
       "import": "./dist/embedded-bridge.js"
@@ -41,13 +45,19 @@
       "types": "./dist/proxy-client.d.ts",
       "import": "./dist/proxy-client.js"
     },
+    "./fixture-proxy": {
+      "types": "./dist/fixture-proxy.d.ts",
+      "import": "./dist/fixture-proxy.js"
+    },
     "./vitest": {
       "types": "./dist/vitest.d.ts",
       "import": "./dist/vitest.js"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "scripts/app_observe_fixture_scenario.py",
+    "scripts/app_observe_fixture_proxy.py"
   ],
   "sideEffects": false,
   "scripts": {

@@ -2,6 +2,8 @@
 export { createEmbeddedBridgeClient, EMBEDDED_BRIDGE_PROTOCOL_VERSION } from './application/bridge/client.js';
 export type * from './domain/bridge/types.js';
 export * from './domain/bridge/errors.js';
+export { nodeStateCondition, textSpanCondition, scrollUntilTextsVisible, containsVisibleText } from './application/bridge/ui-assertions.js';
+export type { NodeStateExpectation, TextSpanExpectation, TextScrollOptions } from './application/bridge/ui-assertions.js';
 export {
   BridgeAlreadyActivatedError,
   BridgeForeignBindingError,

@@ -297,3 +297,21 @@ HTTPS/CONNECT, WebSocket и SSE требуют других транспортн
 Подробности `watch`, чтения тел, ошибок, таймаутов и сетевой активации находятся
 в [справочнике API](docs/api.md). Границы модулей и порядок развития описаны
 в [архитектуре](docs/architecture.md).
+
+## Общие привязки тестовой инфраструктуры
+
+`app-observe/fixture-proxy` предоставляет `FixtureProxyRuntime`: запуск и
+остановку локального proxy, очередь ответов сценария и атомарные подстановки
+фикстур. Python entry point и matcher входят в пакет как
+`scripts/app_observe_fixture_proxy.py` и `scripts/app_observe_fixture_scenario.py`.
+Данные и сценарии приложения передаются потребителем через конфигурацию.
+
+`app-observe/embedded-bridge` экспортирует `nodeStateCondition`,
+`textSpanCondition`, `containsVisibleText` и `scrollUntilTextsVisible`.
+Они проверяют фактическую видимость, состояние, обрезку viewport и метаданные
+текстовых фрагментов. Поиск нескольких текстов использует общий лимит жестов.
+
+`app-observe/assertions` содержит `jsonBodyMatches` и `headersContain`:
+точное сравнение JSON, подмножества полей объектов с сохранением длины и порядка
+массивов, проверки JSON path и
+сравнение HTTP-заголовков с учётом нечувствительности их имён к регистру.
