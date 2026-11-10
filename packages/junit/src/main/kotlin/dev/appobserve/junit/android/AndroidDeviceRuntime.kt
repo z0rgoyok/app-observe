@@ -21,11 +21,19 @@ class AndroidRuntimeException(
     cause: Throwable? = null,
 ) : RuntimeException(message, cause)
 
+interface LiveAndroidApp {
+    fun forceStop(packageName: String)
+
+    fun runAdb(args: List<String>): CommandResult
+
+    fun runAdbBytes(args: List<String>): ByteArray
+}
+
 class AndroidDeviceRuntime(
     private val adbPath: String = "adb",
     private val serial: String,
     private val commandTimeout: Duration = Duration.ofSeconds(120),
-) {
+) : LiveAndroidApp {
     private val forwardedPorts = linkedSetOf<Int>()
 
     fun ensureDeviceReady(timeout: Duration = Duration.ofSeconds(30)) {
@@ -53,7 +61,7 @@ class AndroidDeviceRuntime(
         }
     }
 
-    fun forceStop(packageName: String) {
+    override fun forceStop(packageName: String) {
         assertSuccess(runAdb(listOf("shell", "am", "force-stop", packageName)), "adb am force-stop")
     }
 
@@ -160,7 +168,7 @@ class AndroidDeviceRuntime(
         }
     }
 
-    fun runAdb(args: List<String>): CommandResult {
+    override fun runAdb(args: List<String>): CommandResult {
         val command = listOf(adbPath, "-s", serial) + args
         val process =
             ProcessBuilder(command)
@@ -178,7 +186,7 @@ class AndroidDeviceRuntime(
         )
     }
 
-    fun runAdbBytes(args: List<String>): ByteArray {
+    override fun runAdbBytes(args: List<String>): ByteArray {
         val command = listOf(adbPath, "-s", serial) + args
         val process =
             ProcessBuilder(command)

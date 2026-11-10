@@ -131,6 +131,38 @@ data class AnyOfBranch(
 
 typealias UiCondition = Condition<QueryObservation>
 
+interface LiveAndroidUi {
+    fun snapshot(): ScreenModel
+
+    fun text(
+        value: String,
+        options: ConditionOptions = ConditionOptions(),
+    ): UiCondition
+
+    fun contentDescription(
+        value: String,
+        options: ConditionOptions = ConditionOptions(),
+    ): UiCondition
+
+    fun testTag(
+        value: String,
+        options: ConditionOptions = ConditionOptions(),
+    ): UiCondition
+
+    fun anyOf(entries: List<Pair<String, UiCondition>>): Condition<AnyOfObservation>
+
+    fun tap(selector: Selector): TapResult
+
+    fun scrollToSelector(
+        selector: Selector,
+        options: ScrollOptions = ScrollOptions(),
+    ): ScrollResult
+}
+
+interface LiveAndroidBridge : LiveAndroidUi {
+    fun waitHealth(timeout: Duration = Duration.ofSeconds(30)): BridgeHealth
+}
+
 class BridgeWireException(
     message: String,
     val status: Int,
@@ -145,11 +177,11 @@ class EmbeddedBridgeClient(
             .newBuilder()
             .connectTimeout(Duration.ofMillis(requestTimeoutMs))
             .build(),
-) {
+) : LiveAndroidBridge {
     private val baseUrl = baseUrl.trimEnd('/')
     private var bridgeInstanceId: String? = null
 
-    fun waitHealth(timeout: Duration = Duration.ofSeconds(30)): BridgeHealth {
+    override fun waitHealth(timeout: Duration): BridgeHealth {
         val deadline = Instant.now().plus(timeout)
         var lastError: Throwable? = null
         while (Instant.now().isBefore(deadline)) {
@@ -183,7 +215,7 @@ class EmbeddedBridgeClient(
         )
     }
 
-    fun snapshot(): ScreenModel {
+    override fun snapshot(): ScreenModel {
         val body = post("/snapshot", buildJsonObject {})
         val snapshot = body["snapshot"]?.jsonObject ?: error("/snapshot response is missing snapshot")
         return ScreenModel(
@@ -194,22 +226,22 @@ class EmbeddedBridgeClient(
         )
     }
 
-    fun text(
+    override fun text(
         value: String,
-        options: ConditionOptions = ConditionOptions(),
+        options: ConditionOptions,
     ): UiCondition = condition(ObservationKind.TEXT, value, options)
 
-    fun contentDescription(
+    override fun contentDescription(
         value: String,
-        options: ConditionOptions = ConditionOptions(),
+        options: ConditionOptions,
     ): UiCondition = condition(ObservationKind.CONTENT_DESCRIPTION, value, options)
 
-    fun testTag(
+    override fun testTag(
         value: String,
-        options: ConditionOptions = ConditionOptions(),
+        options: ConditionOptions,
     ): UiCondition = condition(ObservationKind.TEST_TAG, value, options)
 
-    fun anyOf(entries: List<Pair<String, UiCondition>>): Condition<AnyOfObservation> {
+    override fun anyOf(entries: List<Pair<String, UiCondition>>): Condition<AnyOfObservation> {
         require(entries.isNotEmpty()) { "anyOf requires at least one entry" }
         return Condition(
             description = "anyOf(${entries.joinToString { (name, condition) -> "$name:${condition.description}" }})",
@@ -229,7 +261,7 @@ class EmbeddedBridgeClient(
         )
     }
 
-    fun tap(selector: Selector): TapResult {
+    override fun tap(selector: Selector): TapResult {
         val body =
             post(
                 "/tap-selector",
@@ -246,9 +278,9 @@ class EmbeddedBridgeClient(
         return parseAction(body, "tap")
     }
 
-    fun scrollToSelector(
+    override fun scrollToSelector(
         selector: Selector,
-        options: ScrollOptions = ScrollOptions(),
+        options: ScrollOptions,
     ): ScrollResult {
         val body =
             post(

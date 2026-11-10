@@ -9,6 +9,7 @@ JUnit 5 integration for writing `app-observe` scenarios in Kotlin/JVM.
 - сценарий завершается `ScenarioRunException`, если шаг не прошёл;
 - `EmbeddedBridgeClient` работает с каноническим bridge protocol;
 - `AndroidDeviceRuntime` инкапсулирует ADB lifecycle;
+- `LiveAndroidCaseRunner` собирает ADB, bridge, proxy и artifacts из одного окружения;
 - JUnit 5 является runner-ом, поэтому Kotlin-тест остаётся обычным `@Test`.
 
 ## Подключение
@@ -28,8 +29,14 @@ tasks.test {
 ```
 
 Локально модуль подключается через Gradle composite build или публикацию в
-локальный Maven repository. Пакет не содержит продуктовых сценариев: bridge,
-ADB и fixtures передаются потребителем явно.
+локальный Maven repository. Пакет не содержит продуктовых сценариев: потребитель
+передаёт профиль приложения и продуктовые hooks, а Android-инфраструктуру и
+fixture lifecycle собирает общий runner.
+
+Для live-сценария используется `runLiveAndroidCaseFromEnvironment`. Потребитель
+оставляет у себя только `LiveAndroidAppProfile`, подготовку данных приложения,
+UI-драйвер и продуктовые assertions. Параметры ADB, bridge, локального proxy,
+journal и artifacts приходят из окружения runner-а.
 
 ## Пример
 

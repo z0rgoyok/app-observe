@@ -36,7 +36,7 @@ class EmbeddedBridgeClientTest {
         assertEquals("success", tap.status)
         assertEquals(1, tap.matchedCount)
 
-        val scroll = client.scrollToSelector(Selector.testTag("paymentMethodBlock"))
+        val scroll = client.scrollToSelector(Selector.testTag("paymentMethodBlock"), ScrollOptions())
         assertEquals(1, scroll.scrollBudget.performedSwipes)
         assertTrue(client.snapshot().root?.text == "Оформление заказа")
     }

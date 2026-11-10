@@ -6,7 +6,8 @@ import dev.appobserve.junit.ScenarioDefinition
 import dev.appobserve.junit.ScenarioStage
 import dev.appobserve.junit.ScenarioStep
 import dev.appobserve.junit.bridge.BridgeHealth
-import dev.appobserve.junit.bridge.EmbeddedBridgeClient
+import dev.appobserve.junit.bridge.LiveAndroidBridge
+import dev.appobserve.junit.bridge.LiveAndroidUi
 import dev.appobserve.junit.bridge.ScreenModel
 import dev.appobserve.junit.bridge.UiNode
 import dev.appobserve.junit.cleanupStep
@@ -33,11 +34,11 @@ data class LiveAndroidScenarioOptions(
     val localPort: Int,
     val proxy: LiveProxyRoute? = null,
     val permissions: List<String> = emptyList(),
-    val prepareAppData: ((ScenarioContext) -> Unit)? = null,
-    val driveUi: ((ScenarioContext) -> Unit)? = null,
+    val prepareAppData: ((LiveAndroidApp, ScenarioContext) -> Unit)? = null,
+    val driveUi: ((LiveAndroidUi, ScenarioContext) -> Unit)? = null,
     val assertNetwork: ((ScenarioContext) -> Unit)? = null,
     val device: AndroidDeviceRuntime,
-    val bridge: EmbeddedBridgeClient,
+    val bridge: LiveAndroidBridge,
     val processTimeout: Duration = Duration.ofSeconds(30),
     val bridgeHealthTimeout: Duration = Duration.ofSeconds(30),
     val bridgeHealthAttempts: Int = 1,
@@ -63,7 +64,7 @@ fun liveAndroidScenario(options: LiveAndroidScenarioOptions): ScenarioDefinition
                 options.device.launch(options.target)
                 options.device.waitForProcess(options.target.packageName, options.processTimeout)
                 options.device.forceStop(options.target.packageName)
-                prepare(context)
+                prepare(options.device, context)
             }
             options.device.setAnimationsEnabled(false)
             options.device.putGlobalSetting("app_observe_bridge_enabled", "1")
@@ -100,7 +101,7 @@ fun liveAndroidScenario(options: LiveAndroidScenarioOptions): ScenarioDefinition
                 id = "ui.drive",
                 description = "Drive the application to the target state",
                 stage = ScenarioStage.ACTION,
-                run = drive,
+                run = { context -> drive(options.bridge, context) },
             )
     }
     steps +=
