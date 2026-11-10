@@ -47,6 +47,20 @@ test('virtual roots retain ancestor clipping and reveal an offscreen rendered ta
   assert.equal(condition.satisfied(snapshot), true);
 });
 
+test('provider clipping reveals a rendered target even when root bounds include its coordinates', async () => {
+  const child = node({ stableId: 'clipped', text: 'Date', visible: false, state: { offscreen: 'true' } });
+  const calls = [];
+  const bridge = {
+    snapshot: async () => screen(child),
+    scrollToSelector: async (selector) => { calls.push(selector); return { status: 'success' }; },
+  };
+  assert.equal(await revealRenderedTarget(bridge, { kind: 'text', value: 'Date' }), true);
+  assert.deepEqual(calls, [{ kind: 'stableId', value: 'clipped' }]);
+  child.state.offscreen = 'false';
+  assert.equal(await revealRenderedTarget(bridge, { kind: 'text', value: 'Date' }), false);
+  assert.equal(calls.length, 1);
+});
+
 test('node state requires actual enabled state and enough visible height after clipping', async () => {
   const child = node({ testTag: 'button', enabled: false,
     interactionGeometry: { interactionViewport: { left: 0, top: 80, right: 100, bottom: 100 } } });

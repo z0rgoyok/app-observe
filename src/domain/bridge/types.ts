@@ -26,6 +26,8 @@ export interface EmbeddedBridgeClientOptions {
   expectedBridgeInstanceId?: string;
   protocolVersion?: string;
   requestTimeoutMs?: number;
+  /** Wait after a successful tap for application-level input debouncing. Defaults to zero. */
+  tapSettleMs?: number;
 }
 
 export interface OperationOptions {

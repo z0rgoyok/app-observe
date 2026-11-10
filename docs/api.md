@@ -200,7 +200,9 @@ Callback исполняется в Node.js. Он может читать мод�
 [network-types.ts](../src/domain/bridge/network-types.ts).
 
 `createEmbeddedBridgeClient({ url })` создаёт клиент. Доступны также
-`expectedBridgeInstanceId`, `protocolVersion` и `requestTimeoutMs`.
+`expectedBridgeInstanceId`, `protocolVersion`, `requestTimeoutMs` и `tapSettleMs`.
+Последний параметр задаёт ожидание после успешного `tap`, чтобы последовательные
+клики учитывали блокировку повторного ввода в приложении. По умолчанию он равен 0.
 Значение версии по умолчанию берётся из общего контракта; текущая версия — 18.
 HTTP-запросы начинаются при вызове методов клиента.
 

@@ -62,6 +62,7 @@ export function createEmbeddedBridgeClient(
 class EmbeddedBridgeClientImpl implements EmbeddedBridgeClient {
   private readonly base: URL;
   private readonly requestTimeoutMs: number;
+  private readonly tapSettleMs: number;
   private readonly expectedProtocolVersion: string;
   private readonly configuredInstanceId: string | undefined;
   private instanceId: string | undefined;
@@ -75,6 +76,8 @@ class EmbeddedBridgeClientImpl implements EmbeddedBridgeClient {
       throw new TypeError('bridge url must be http(s)');
     }
     this.requestTimeoutMs = options.requestTimeoutMs ?? 30_000;
+    this.tapSettleMs = options.tapSettleMs ?? 0;
+    if (!Number.isSafeInteger(this.tapSettleMs) || this.tapSettleMs < 0) throw new TypeError('tapSettleMs must be a non-negative integer');
     this.expectedProtocolVersion =
       options.protocolVersion ?? BRIDGE_PROTOCOL_VERSION;
     this.configuredInstanceId = options.expectedBridgeInstanceId;
@@ -364,7 +367,9 @@ class EmbeddedBridgeClientImpl implements EmbeddedBridgeClient {
     const body = await this.post('/tap-selector', {
       selector: { kind: selector.kind, value: selector.value },
     });
-    return actionResult(body, 'tap');
+    const result = actionResult(body, 'tap');
+    if (this.tapSettleMs > 0) await sleep(this.tapSettleMs);
+    return result;
   }
 
   async setTextSelector(selector: TapSelector, text: string): Promise<TapResult> {

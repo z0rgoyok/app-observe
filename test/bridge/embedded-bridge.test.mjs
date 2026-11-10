@@ -48,7 +48,7 @@ function node(overrides = {}) {
 }
 
 /** Fake bridge: /health, /snapshot, /observe, /tap-selector. */
-async function startFakeBridge({ onObserve, onSnapshot, tapResult, protocolVersion = '18', mutableInstance = null }) {
+async function startFakeBridge({ onObserve, onSnapshot, onTap, tapResult, protocolVersion = '18', mutableInstance = null }) {
   let currentInstance = INSTANCE;
   const seen = { observes: [], taps: [], textWrites: [], snapshots: 0 };
   const server = http.createServer(async (req, res) => {
@@ -129,7 +129,8 @@ async function startFakeBridge({ onObserve, onSnapshot, tapResult, protocolVersi
     if (req.url === '/tap-selector' || req.url === '/set-text-selector' || req.url === '/scroll-to-selector') {
       if (req.url === '/tap-selector') seen.taps.push(payload);
       if (req.url === '/set-text-selector') seen.textWrites.push(payload);
-      const result = tapResult ?? { status: 'success', stopReason: null, attempts: 1 };
+      const result = (req.url === '/tap-selector' ? onTap?.(payload) : undefined)
+        ?? tapResult ?? { status: 'success', stopReason: null, attempts: 1 };
       if (result.status === 'success') {
         reply(200, {
           status: 'success',
@@ -316,6 +317,24 @@ test('tap: status=success возвращает результат; failed → Br
     );
   } finally {
     await failing.close();
+  }
+});
+
+test('configured tap cooldown lets sequential actions reach a debounced application', async () => {
+  assert.throws(() => createEmbeddedBridgeClient({ url: 'http://localhost', tapSettleMs: -1 }), TypeError);
+  let busyUntil = 0;
+  const fake = await startFakeBridge({ onTap: () => {
+    if (Date.now() < busyUntil) return { status: 'failed', stopReason: 'application-busy' };
+    busyUntil = Date.now() + 40;
+    return { status: 'success', stopReason: null, attempts: 1 };
+  } });
+  try {
+    const ui = createEmbeddedBridgeClient({ url: fake.url, expectedBridgeInstanceId: INSTANCE, tapSettleMs: 60 });
+    assert.equal((await ui.tap({ kind: 'text', value: 'First' })).status, 'success');
+    assert.equal((await ui.tap({ kind: 'text', value: 'Second' })).status, 'success');
+    assert.equal(fake.seen.taps.length, 2);
+  } finally {
+    await fake.close();
   }
 });
 

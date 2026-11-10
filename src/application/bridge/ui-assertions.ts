@@ -164,6 +164,7 @@ function pathToNode(root: UiNode | null, target: UiNode): readonly UiNode[] | nu
 }
 
 function outsideViewport(node: UiNode, screen: ScreenModel): boolean {
+  if (node.state?.['offscreen'] === 'true') return true;
   const viewport = viewportFor(node, screen);
   if (node.bounds === null || viewport === null) return false;
   const x = (node.bounds.left + node.bounds.right) / 2;
