@@ -10,6 +10,7 @@ JUnit 5 integration for writing `app-observe` scenarios in Kotlin/JVM.
 - `EmbeddedBridgeClient` работает с каноническим bridge protocol;
 - `AndroidDeviceRuntime` инкапсулирует ADB lifecycle;
 - `LiveAndroidCaseRunner` собирает ADB, bridge, proxy и artifacts из одного окружения;
+- `ScriptedUiHarness` поднимает HTTP bridge double для контрактных тестов UI-драйвера;
 - JUnit 5 является runner-ом, поэтому Kotlin-тест остаётся обычным `@Test`.
 
 ## Подключение
@@ -37,6 +38,10 @@ fixture lifecycle собирает общий runner.
 оставляет у себя только `LiveAndroidAppProfile`, подготовку данных приложения,
 UI-драйвер и продуктовые assertions. Параметры ADB, bridge, локального proxy,
 journal и artifacts приходят из окружения runner-а.
+
+Для контрактного теста без Android используется `ScriptedUiHarness`. Потребитель
+описывает `ScriptedUiModel` как состояние фейкового экрана, а HTTP bridge,
+разбор protocol, запуск сценария и artifacts остаются в библиотеке.
 
 ## Пример
 
