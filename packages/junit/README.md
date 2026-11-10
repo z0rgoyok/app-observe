@@ -12,6 +12,7 @@ JUnit 5 integration for writing `app-observe` scenarios in Kotlin/JVM.
 - `LiveAndroidCaseRunner` собирает ADB, bridge, proxy и artifacts из одного окружения;
 - `ScriptedUiHarness` поднимает HTTP bridge double для контрактных тестов UI-драйвера;
 - JUnit 5 является runner-ом, поэтому Kotlin-тест остаётся обычным `@Test`.
+- `given`, `step`, `expect` делают подготовку, действия и assertions читаемыми в тесте и выводе JUnit.
 
 ## Подключение
 
@@ -43,32 +44,33 @@ journal и artifacts приходят из окружения runner-а.
 описывает `ScriptedUiModel` как состояние фейкового экрана, а HTTP bridge,
 разбор protocol, запуск сценария и artifacts остаются в библиотеке.
 
-## Пример
+## Небольшой DSL для тестов
+
+`given` и `step` выполняют блок ровно один раз и возвращают его результат.
+`expect` содержит обычный assertion; при его провале добавляет описание ожидания,
+сохраняя исходную ошибку и expected/actual. Пропуск JUnit и технические исключения
+сохраняют исходный тип. DSL не запускает YAML, не повторяет действия и не создаёт
+собственный runner. Ожидания UI задаются через `waitFor` в привязках действий.
 
 ```kotlin
-import dev.appobserve.junit.DirectoryArtifactStore
-import dev.appobserve.junit.ScenarioDefinition
-import dev.appobserve.junit.ScenarioStep
-import dev.appobserve.junit.runScenario
+import dev.appobserve.junit.expect
+import dev.appobserve.junit.given
+import dev.appobserve.junit.step
 import org.junit.jupiter.api.Test
+import kotlin.test.assertEquals
 
 class ExampleTest {
     @Test
-    fun `opens the screen`() {
-        val result = runScenario(
-            definition = ScenarioDefinition(
-                id = "example",
-                steps = listOf(
-                    ScenarioStep("assert.ready", "Проверить готовность", ScenarioStage.ASSERTION) {
-                        check(true)
-                    },
-                ),
-            ),
-            artifacts = DirectoryArtifactStore(Path.of("build/artifacts")),
-            runId = "example-run",
-        )
+    fun sumsValues() {
+        val values = given("Два значения: 2 и 3") { listOf(2, 3) }
 
-        check(result.status == ScenarioStatus.PASSED)
+        val total = step("Сложить значения") { values.sum() }
+
+        expect("Сумма равна 5") { assertEquals(5, total) }
     }
 }
 ```
+
+Технические проверки с `ScenarioContext` можно запускать через
+`testing.runTestScenario(id, artifacts) { context -> ... }`. Каталог `artifacts`
+передаётся из `@TempDir`, чтобы JUnit удалял временные данные после проверки.
