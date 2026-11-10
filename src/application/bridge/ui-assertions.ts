@@ -33,6 +33,33 @@ export interface TextScrollOptions {
   readonly timeoutMs: number;
 }
 
+/** Keeps the identity of the observed node, even when its text or test tag is repeated. */
+export function selectorForNode(node: UiNode, fallbackText: string): TapSelector {
+  if (node.stableId !== null) return { kind: 'stableId', value: node.stableId };
+  if (node.testTag !== null) return { kind: 'testTag', value: node.testTag };
+  if (node.text !== null) return { kind: 'text', value: node.text };
+  if (node.contentDescription !== null) return { kind: 'contentDescription', value: node.contentDescription };
+  return { kind: 'text', value: fallbackText };
+}
+
+/** Reveals an already-rendered offscreen target; missing or occluded targets are left to the normal wait. */
+export async function revealRenderedTarget(
+  bridge: ScrollBridge,
+  selector: TapSelector,
+  options: { readonly match?: ObservationMatchDto; readonly gestureCap?: number; readonly progressTimeoutMs?: number } = {},
+): Promise<boolean> {
+  const snapshot = await bridge.snapshot();
+  const candidates = nodes(snapshot.root).filter((node) => matchesSelector(node, selector, options.match ?? 'exact'));
+  const target = candidates.find((node) => node.visible === true && !outsideViewport(node, snapshot)) ?? candidates[0];
+  if (target === undefined || !outsideViewport(target, snapshot)) return false;
+  await bridge.scrollToSelector(selectorForNode(target, selector.value), {
+    gestureCap: options.gestureCap ?? 8,
+    visibility: 'fullInteractionSafe',
+    progressTimeoutMs: options.progressTimeoutMs ?? 1_000,
+  });
+  return true;
+}
+
 /** Checks observed state and the visible portion of a node, including viewport clipping. */
 export function nodeStateCondition(
   bridge: SnapshotBridge,
@@ -84,7 +111,7 @@ export async function scrollUntilTextsVisible(
     const matching = nodes(screen.root).find((node) => textMatches(node.text, text, options.match));
     if (matching?.visible === true || remaining <= 0) continue;
     const scrolled = await bridge.scrollToSelector(
-      { kind: 'text', value: matching?.text ?? text },
+      matching === undefined ? { kind: 'text', value: text } : selectorForNode(matching, text),
       { gestureCap: remaining, visibility: 'presented', progressTimeoutMs: Math.max(1, deadline - Date.now()) },
     );
     remaining = Math.max(0, remaining - scrolled.scrollBudget.performedSwipes);
@@ -102,10 +129,46 @@ function matchesState(node: UiNode, screen: ScreenModel, expected: NodeStateExpe
 
 function visibleHeight(node: UiNode, screen: ScreenModel): number {
   if (node.bounds === null) return 0;
-  const viewport = node.interactionGeometry?.interactionViewport ?? screen.root?.bounds;
-  const top = Math.max(node.bounds.top, viewport?.top ?? node.bounds.top);
-  const bottom = Math.min(node.bounds.bottom, viewport?.bottom ?? node.bounds.bottom);
+  const viewport = viewportFor(node, screen);
+  if (viewport === null) return 0;
+  const top = Math.max(node.bounds.top, viewport.top);
+  const bottom = Math.min(node.bounds.bottom, viewport.bottom);
   return Math.max(0, bottom - top);
+}
+
+type Bounds = NonNullable<UiNode['bounds']>;
+
+function viewportFor(node: UiNode, screen: ScreenModel): Bounds | null {
+  const viewports: Bounds[] = [];
+  const geometry = node.interactionGeometry?.interactionViewport;
+  if (geometry !== undefined && geometry !== null) viewports.push(geometry);
+  const rootBounds = screen.root?.bounds;
+  if (rootBounds) viewports.push(rootBounds);
+  for (const parent of (pathToNode(screen.root, node) ?? []).slice(0, -1)) {
+    if (parent.bounds !== null && (parent.scrollable === true || viewports.length === 0)) viewports.push(parent.bounds);
+  }
+  return viewports.reduce<Bounds | null>((result, bounds) => result === null ? bounds : {
+    left: Math.max(result.left, bounds.left), top: Math.max(result.top, bounds.top),
+    right: Math.min(result.right, bounds.right), bottom: Math.min(result.bottom, bounds.bottom),
+  }, null);
+}
+
+function pathToNode(root: UiNode | null, target: UiNode): readonly UiNode[] | null {
+  if (root === null) return null;
+  if (root === target) return [root];
+  for (const child of root.children ?? []) {
+    const path = pathToNode(child, target);
+    if (path !== null) return [root, ...path];
+  }
+  return null;
+}
+
+function outsideViewport(node: UiNode, screen: ScreenModel): boolean {
+  const viewport = viewportFor(node, screen);
+  if (node.bounds === null || viewport === null) return false;
+  const x = (node.bounds.left + node.bounds.right) / 2;
+  const y = (node.bounds.top + node.bounds.bottom) / 2;
+  return x < viewport.left || x > viewport.right || y < viewport.top || y > viewport.bottom;
 }
 
 function nodes(root: UiNode | null): readonly UiNode[] {

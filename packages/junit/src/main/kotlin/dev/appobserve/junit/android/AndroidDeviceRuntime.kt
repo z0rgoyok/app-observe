@@ -1,6 +1,8 @@
 package dev.appobserve.junit.android
 
+import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.TimeUnit
@@ -49,8 +51,39 @@ class AndroidDeviceRuntime(
         throw AndroidRuntimeException("Android device $serial did not become ready within ${timeout.toMillis()} ms")
     }
 
-    fun installApk(apkPath: Path) {
+    @JvmOverloads
+    fun installApk(
+        apkPath: Path,
+        target: AndroidAppTarget? = null,
+    ) {
+        if (target != null && installedApkMatches(apkPath, target.packageName)) return
         assertSuccess(runAdb(listOf("install", "-r", "-g", apkPath.toString())), "adb install")
+    }
+
+    private fun installedApkMatches(
+        apkPath: Path,
+        packageName: String,
+    ): Boolean {
+        val listing = runAdb(listOf("shell", "pm", "path", packageName))
+        if (listing.exitCode != 0) return false
+        val installedPath =
+            listing.stdout
+                .lineSequence()
+                .map { it.removePrefix("package:").trim() }
+                .firstOrNull { it.endsWith("/base.apk") } ?: return false
+        val installedHash = runAdb(listOf("shell", "sha256sum", installedPath))
+        if (installedHash.exitCode != 0) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        Files.newInputStream(apkPath).use { input ->
+            val buffer = ByteArray(64 * 1024)
+            var count = input.read(buffer)
+            while (count >= 0) {
+                digest.update(buffer, 0, count)
+                count = input.read(buffer)
+            }
+        }
+        val expected = digest.digest().joinToString("") { "%02x".format(it) }
+        return installedHash.stdout.trim().substringBefore(' ') == expected
     }
 
     fun clearData(packageName: String) {

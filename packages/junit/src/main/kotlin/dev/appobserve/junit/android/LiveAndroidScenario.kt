@@ -54,7 +54,7 @@ fun liveAndroidScenario(options: LiveAndroidScenarioOptions): ScenarioDefinition
             stage = ScenarioStage.PREPARE,
         ) { context ->
             options.device.ensureDeviceReady(Duration.ofSeconds(30))
-            options.device.installApk(options.apkPath)
+            options.device.installApk(options.apkPath, options.target)
             options.device.clearData(options.target.packageName)
             options.device.forceStop(options.target.packageName)
             options.permissions.forEach { permission ->

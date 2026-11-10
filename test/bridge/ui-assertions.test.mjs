@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nodeStateCondition, textSpanCondition, scrollUntilTextsVisible, containsVisibleText } from 'app-observe/embedded-bridge';
+import {
+  nodeStateCondition, textSpanCondition, scrollUntilTextsVisible, containsVisibleText, selectorForNode, revealRenderedTarget,
+} from 'app-observe/embedded-bridge';
 
 function node(overrides = {}) {
   return { stableId: null, testTag: null, accessibilityId: null, text: null, contentDescription: null,
@@ -17,6 +19,32 @@ test('hidden semantic text cannot satisfy visible text expectations', () => {
   assert.equal(containsVisibleText(node({ children: [hidden] }), 'Expected'), false);
   hidden.visible = true;
   assert.equal(containsVisibleText(node({ children: [hidden] }), 'Expected'), true);
+});
+
+test('observed identity stays unambiguous when two nodes share text and a tag', () => {
+  const first = node({ stableId: 'first', text: 'Repeated', testTag: 'shared' });
+  const second = node({ stableId: 'second', text: 'Repeated', testTag: 'shared' });
+  assert.deepEqual(selectorForNode(first, 'Repeated'), { kind: 'stableId', value: 'first' });
+  assert.deepEqual(selectorForNode(second, 'Repeated'), { kind: 'stableId', value: 'second' });
+});
+
+test('virtual roots retain ancestor clipping and reveal an offscreen rendered target', async () => {
+  const child = node({ stableId: 'button', testTag: 'button', bounds: { left: 0, top: 80, right: 100, bottom: 180 } });
+  const snapshot = { ...screen(child), root: node({ bounds: null, children: [node({ scrollable: true, children: [child] })] }) };
+  const observed = [];
+  const bridge = {
+    snapshot: async () => snapshot,
+    scrollToSelector: async (selector, options) => {
+      observed.push([selector, options.visibility]);
+      child.bounds = { left: 0, top: 20, right: 100, bottom: 80 };
+      return { status: 'success' };
+    },
+  };
+  const condition = nodeStateCondition(bridge, { kind: 'testTag', value: 'button' }, { minVisibleHeightPx: 40 });
+  assert.equal(condition.satisfied(snapshot), false);
+  assert.equal(await revealRenderedTarget(bridge, { kind: 'testTag', value: 'button' }), true);
+  assert.deepEqual(observed, [[{ kind: 'stableId', value: 'button' }, 'fullInteractionSafe']]);
+  assert.equal(condition.satisfied(snapshot), true);
 });
 
 test('node state requires actual enabled state and enough visible height after clipping', async () => {
