@@ -72,6 +72,16 @@ class ScreenModelJsonCodecTest {
         assertTrue(root.has("scrollable"))
         assertTrue(root.has("clickable"))
         assertTrue(root.has("source"))
+        val span =
+            root
+                .getJSONArray("children")
+                .getJSONObject(0)
+                .getJSONArray("textSpans")
+                .getJSONObject(0)
+        assertEquals(8, span.getInt("start"))
+        assertEquals(16, span.getInt("end"))
+        assertEquals("доставки", span.getString("text"))
+        assertEquals("#81BB3C", span.getString("colorHex"))
     }
 
     @Test

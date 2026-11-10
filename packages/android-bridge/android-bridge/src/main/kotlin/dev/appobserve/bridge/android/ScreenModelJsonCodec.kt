@@ -178,7 +178,18 @@ internal object ScreenModelJsonCodec {
     private fun ScreenNode.toJsonTree(): JSONObject =
         toJsonSummary()
             .put("state", JSONObject(state))
-            .put("children", JSONArray(children.map { child -> child.toJsonTree() }))
+            .put(
+                "textSpans",
+                JSONArray(
+                    textSpans.map { span ->
+                        JSONObject()
+                            .put("start", span.start)
+                            .put("end", span.end)
+                            .put("text", span.text)
+                            .put("colorHex", span.colorHex ?: JSONObject.NULL)
+                    },
+                ),
+            ).put("children", JSONArray(children.map { child -> child.toJsonTree() }))
 
     private fun ScreenNode.toJsonSummary(): JSONObject =
         JSONObject()

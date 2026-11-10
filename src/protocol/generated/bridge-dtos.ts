@@ -24,6 +24,13 @@ export interface BoundsDto {
   readonly bottom: number;
 }
 
+export interface TextSpanDto {
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+  readonly colorHex: string | null;
+}
+
 export interface UiNodeDto {
   readonly stableId: string | null;
   readonly testTag: string | null;
@@ -39,6 +46,7 @@ export interface UiNodeDto {
   readonly enabled: boolean | null;
   readonly source: string | null;
   readonly children?: ReadonlyArray<UiNodeDto>;
+  readonly textSpans?: ReadonlyArray<TextSpanDto>;
 }
 
 export interface ScreenModelDto {

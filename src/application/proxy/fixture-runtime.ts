@@ -21,6 +21,15 @@ export interface FixtureResponseOverride {
   readonly whenFixtureStartsWith?: string;
 }
 
+/** Used only when the scenario declares no rule for the requested route. */
+export interface FixtureFallbackRule {
+  readonly method: string;
+  readonly path: string;
+  readonly fixture?: string;
+  readonly status?: number;
+  readonly bodyMode?: 'empty';
+}
+
 export class FixtureProxyRuntime {
   private child: ChildProcess | undefined;
   private readonly options: FixtureProxyRuntimeOptions;
@@ -30,7 +39,8 @@ export class FixtureProxyRuntime {
     this.options = options;
   }
 
-  async enableScenario(scenarioPath: string, externalNetwork: string): Promise<void> {
+  async enableScenario(scenarioPath: string, externalNetwork: string,
+    fallbackRules: readonly FixtureFallbackRule[] = []): Promise<void> {
     if (externalNetwork !== 'forbidden') {
       throw new Error(`unsupported externalNetwork policy: ${externalNetwork}`);
     }
@@ -39,6 +49,12 @@ export class FixtureProxyRuntime {
     await mkdir(dirname(this.options.journalPath), { recursive: true });
     await writeFile(this.options.journalPath, '', 'utf8');
     await this.overrideFixtures([]);
+    const fallbacksPath = `${this.options.journalPath}.fallbacks.json`;
+    const normalized = fallbackRules.map((rule) => rule.fixture === undefined ? rule : {
+      ...rule,
+      fixture: relative(this.options.fixturesRoot, this.resolveInsideRoot(rule.fixture, 'fixture')),
+    });
+    await writeFile(fallbacksPath, `${JSON.stringify({ rules: normalized })}\n`, 'utf8');
     const child = spawn('mitmdump', [
       '--listen-host', this.options.host ?? '127.0.0.1',
       '--listen-port', String(this.options.port),
@@ -52,6 +68,7 @@ export class FixtureProxyRuntime {
         APP_OBSERVE_FIXTURES_DIR: this.options.fixturesRoot,
         APP_OBSERVE_JOURNAL_PATH: this.options.journalPath,
         APP_OBSERVE_FIXTURE_OVERRIDES_PATH: this.overridesPath,
+        APP_OBSERVE_FIXTURE_FALLBACKS_PATH: fallbacksPath,
       },
     });
     this.child = child;

@@ -770,6 +770,17 @@
         },
         "additionalProperties": false
       },
+      "TextSpanDto": {
+        "type": "object",
+        "required": ["start", "end", "text", "colorHex"],
+        "properties": {
+          "start": { "type": "integer" },
+          "end": { "type": "integer" },
+          "text": { "type": "string" },
+          "colorHex": { "type": "string", "nullable": true }
+        },
+        "additionalProperties": false
+      },
       "UiNodeDto": {
         "type": "object",
         "required": [
@@ -850,6 +861,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UiNodeDto"
+            }
+          },
+          "textSpans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextSpanDto"
             }
           }
         },

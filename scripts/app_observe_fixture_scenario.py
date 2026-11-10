@@ -15,7 +15,7 @@ MAX_REQUEST_BODY_BYTES = 64 * 1024
 
 class FixtureScenario:
     def __init__(self, scenario_path: Path, fixtures_root: Path, journal_path: Path,
-                 overrides_path: Path | None = None) -> None:
+                 overrides_path: Path | None = None, fallbacks_path: Path | None = None) -> None:
         scenario = json.loads(scenario_path.read_text(encoding="utf-8"))
         if not isinstance(scenario, dict) or not isinstance(scenario.get("rules"), list):
             raise ValueError("scenario must contain a rules array")
@@ -26,6 +26,10 @@ class FixtureScenario:
         self.sequence = 0
         self.request_counters: dict[tuple[str, str], int] = {}
         self.overrides_path = overrides_path
+        fallbacks = json.loads(fallbacks_path.read_text(encoding="utf-8")) if fallbacks_path else {"rules": []}
+        if not isinstance(fallbacks, dict) or not isinstance(fallbacks.get("rules"), list):
+            raise ValueError("fallbacks must contain a rules array")
+        self.fallback_rules = [{**rule, "_fallback": True} for rule in fallbacks["rules"]]
 
     def handle(
         self,
@@ -58,7 +62,11 @@ class FixtureScenario:
     def select_rule(self, method: str, path: str, body: str) -> dict[str, Any] | None:
         candidates = [rule for rule in self.rules if matches(rule, method, path, body)]
         if not candidates:
-            return None
+            # A declared route with a mismatched body must still fail closed.
+            declared = any(str(rule.get("method", "")).upper() == method.upper()
+                           and path_matches(str(rule.get("path", "")), path) for rule in self.rules)
+            return None if declared else next(
+                (rule for rule in self.fallback_rules if matches(rule, method, path, body)), None)
         key = (method.upper(), path)
         current = self.request_counters.get(key, 0) + 1
         self.request_counters[key] = current
@@ -107,6 +115,7 @@ class FixtureScenario:
             "fixture": rule.get("fixture") if rule is not None else None,
             "status": status,
             "ruleSequence": rule.get("sequence") if rule is not None else None,
+            "ruleSource": ("fallback" if rule.get("_fallback") else "scenario") if rule is not None else None,
             "responseOverride": "inline" if rule is not None and "_inlineBody" in rule else None,
             "responseSha256": hashlib.sha256(response_body).hexdigest(),
         }

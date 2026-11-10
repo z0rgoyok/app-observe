@@ -16,8 +16,10 @@ class FixtureProxy:
         fixtures_root = required_path("APP_OBSERVE_FIXTURES_DIR")
         journal_path = required_path("APP_OBSERVE_JOURNAL_PATH")
         overrides = os.environ.get("APP_OBSERVE_FIXTURE_OVERRIDES_PATH")
+        fallbacks = os.environ.get("APP_OBSERVE_FIXTURE_FALLBACKS_PATH")
         self.scenario = FixtureScenario(scenario_path, fixtures_root, journal_path,
-                                        Path(overrides) if overrides else None)
+                                        Path(overrides) if overrides else None,
+                                        Path(fallbacks) if fallbacks else None)
 
     def request(self, flow: http.HTTPFlow) -> None:
         body = flow.request.get_text(strict=False) or ""

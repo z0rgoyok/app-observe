@@ -153,6 +153,41 @@ final class BoundsDto {
   };
 }
 
+final class TextSpanDto {
+  const TextSpanDto({
+    required this.start,
+    required this.end,
+    required this.text,
+    required this.colorHex,
+  });
+
+  final int start;
+  final int end;
+  final String text;
+  final String? colorHex;
+
+  factory TextSpanDto.fromJson(Map<String, Object?> json) {
+    try {
+      _checkFields(json, ["start","end","text","colorHex"], ["start","end","text"], ["start","end","text","colorHex"]);
+      return TextSpanDto(
+        start: json["start"] as int,
+        end: json["end"] as int,
+        text: json["text"] as String,
+        colorHex: json["colorHex"] == null ? null : json["colorHex"] as String,
+      );
+    } on TypeError catch (error) {
+      throw FormatException('Invalid TextSpanDto: $error');
+    }
+  }
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    "start": start,
+    "end": end,
+    "text": text,
+    "colorHex": colorHex,
+  };
+}
+
 final class UiNodeDto {
   const UiNodeDto({
     required this.stableId,
@@ -169,6 +204,7 @@ final class UiNodeDto {
     required this.enabled,
     required this.source,
     this.children,
+    this.textSpans,
   });
 
   final String? stableId;
@@ -185,10 +221,11 @@ final class UiNodeDto {
   final bool? enabled;
   final String? source;
   final List<UiNodeDto>? children;
+  final List<TextSpanDto>? textSpans;
 
   factory UiNodeDto.fromJson(Map<String, Object?> json) {
     try {
-      _checkFields(json, ["stableId","testTag","accessibilityId","text","contentDescription","role","state","bounds","visible","scrollable","clickable","enabled","source"], ["state","children"], ["stableId","testTag","accessibilityId","text","contentDescription","role","state","bounds","visible","scrollable","clickable","enabled","source","children"]);
+      _checkFields(json, ["stableId","testTag","accessibilityId","text","contentDescription","role","state","bounds","visible","scrollable","clickable","enabled","source"], ["state","children","textSpans"], ["stableId","testTag","accessibilityId","text","contentDescription","role","state","bounds","visible","scrollable","clickable","enabled","source","children","textSpans"]);
       return UiNodeDto(
         stableId: json["stableId"] == null ? null : json["stableId"] as String,
         testTag: json["testTag"] == null ? null : json["testTag"] as String,
@@ -204,6 +241,7 @@ final class UiNodeDto {
         enabled: json["enabled"] == null ? null : json["enabled"] as bool,
         source: json["source"] == null ? null : json["source"] as String,
         children: json["children"] == null ? null : (json["children"] as List<Object?>).map((value) => UiNodeDto.fromJson(value as Map<String, Object?>)).toList(),
+        textSpans: json["textSpans"] == null ? null : (json["textSpans"] as List<Object?>).map((value) => TextSpanDto.fromJson(value as Map<String, Object?>)).toList(),
       );
     } on TypeError catch (error) {
       throw FormatException('Invalid UiNodeDto: $error');
@@ -225,6 +263,7 @@ final class UiNodeDto {
     "enabled": enabled,
     "source": source,
     if (children != null) "children": children?.map((value) => value.toJson()).toList(),
+    if (textSpans != null) "textSpans": textSpans?.map((value) => value.toJson()).toList(),
   };
 }
 
