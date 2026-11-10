@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import time
@@ -45,7 +46,7 @@ class FixtureScenario:
             result = (403, b"forbidden request", "text/plain", None)
         else:
             result = fixture_response(rule, self.fixtures_root)
-        self.record(method, path, query, headers or {}, body, rule, result[0])
+        self.record(method, path, query, headers or {}, body, rule, result[0], result[1])
         response_headers = rule.get("responseHeaders", {}) if rule is not None else {}
         if not isinstance(response_headers, dict) or any(
             not isinstance(key, str) or not isinstance(value, str)
@@ -79,6 +80,8 @@ class FixtureScenario:
             prefix = override.get("whenFixtureStartsWith", "")
             if not str(rule.get("fixture", "")).startswith(prefix):
                 continue
+            if "body" in override:
+                return {**rule, "_inlineBody": override["body"]}
             return {**rule, "fixture": override["fixture"]}
         return rule
 
@@ -91,6 +94,7 @@ class FixtureScenario:
         body: str,
         rule: dict[str, Any] | None,
         status: int,
+        response_body: bytes = b"",
     ) -> None:
         entry = {
             "sequence": self.sequence,
@@ -103,6 +107,8 @@ class FixtureScenario:
             "fixture": rule.get("fixture") if rule is not None else None,
             "status": status,
             "ruleSequence": rule.get("sequence") if rule is not None else None,
+            "responseOverride": "inline" if rule is not None and "_inlineBody" in rule else None,
+            "responseSha256": hashlib.sha256(response_body).hexdigest(),
         }
         with self.journal_path.open("a", encoding="utf-8") as journal:
             journal.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")))
@@ -134,7 +140,12 @@ def fixture_response(
     fixtures_root: Path,
 ) -> tuple[int, bytes, str, str | None]:
     status = int(rule.get("status", 200))
-    if rule.get("bodyMode") == "empty" or "fixture" not in rule:
+    if rule.get("bodyMode") == "empty":
+        return status, b"", "application/octet-stream", None
+    if "_inlineBody" in rule:
+        body = json.dumps(rule["_inlineBody"], ensure_ascii=False, allow_nan=False).encode("utf-8")
+        return status, render_fixture(body), "application/json", rule.get("fixture")
+    if "fixture" not in rule:
         return status, b"", "application/octet-stream", None
     fixture = str(rule["fixture"])
     fixture_path = (fixtures_root / fixture).resolve()

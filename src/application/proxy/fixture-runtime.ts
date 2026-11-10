@@ -15,7 +15,8 @@ export interface FixtureProxyRuntimeOptions {
 export interface FixtureResponseOverride {
   readonly method: string;
   readonly path: string;
-  readonly fixture: string;
+  readonly fixture?: string;
+  readonly body?: unknown;
   readonly whenStatus?: number;
   readonly whenFixtureStartsWith?: string;
 }
@@ -68,10 +69,15 @@ export class FixtureProxyRuntime {
   }
 
   async overrideFixtures(overrides: readonly FixtureResponseOverride[]): Promise<void> {
-    const normalized = overrides.map((override) => ({
-      ...override,
-      fixture: relative(this.options.fixturesRoot, this.resolveInsideRoot(override.fixture, 'fixture')),
-    }));
+    const normalized = overrides.map((override) => {
+      const hasFixture = typeof override.fixture === 'string';
+      const hasBody = Object.hasOwn(override, 'body') && override.body !== undefined;
+      if (hasFixture === hasBody) throw new TypeError('Response override requires exactly one fixture or JSON body');
+      return hasFixture ? {
+        ...override,
+        fixture: relative(this.options.fixturesRoot, this.resolveInsideRoot(override.fixture, 'fixture')),
+      } : override;
+    });
     const temporary = `${this.overridesPath}.tmp`;
     await writeFile(temporary, `${JSON.stringify({ overrides: normalized })}\n`, 'utf8');
     await rename(temporary, this.overridesPath);
