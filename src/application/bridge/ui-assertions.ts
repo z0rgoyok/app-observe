@@ -6,6 +6,34 @@ import { waitFor } from '../ui.js';
 type SnapshotBridge = Pick<EmbeddedBridgeClient, 'snapshot'>;
 type ScrollBridge = Pick<EmbeddedBridgeClient, 'snapshot' | 'scrollToSelector'>;
 
+export interface NodeScrollOptions {
+  readonly gestureCap: number;
+  readonly timeoutMs: number;
+  readonly minVisibleHeightPx?: number;
+}
+
+/** Reveals a usable target and verifies the requested visible height on the resulting snapshot. */
+export async function scrollUntilNodeVisible(
+  bridge: ScrollBridge,
+  selector: TapSelector,
+  options: NodeScrollOptions,
+): Promise<void> {
+  if (!Number.isSafeInteger(options.gestureCap) || options.gestureCap < 0) throw new TypeError('invalid gesture cap');
+  const minimum = options.minVisibleHeightPx;
+  if (minimum !== undefined && (!Number.isFinite(minimum) || minimum < 0)) throw new TypeError('invalid visible height');
+  const deadline = Date.now() + options.timeoutMs;
+  if (options.gestureCap > 0) {
+    await bridge.scrollToSelector(selector, {
+      gestureCap: options.gestureCap,
+      visibility: minimum === undefined ? 'presented' : 'fullInteractionSafe',
+      progressTimeoutMs: options.timeoutMs,
+    });
+  }
+  await waitFor(nodeStateCondition(bridge, selector, {
+    ...(minimum === undefined ? {} : { minVisibleHeightPx: minimum }),
+  }), { timeoutMs: Math.max(1, deadline - Date.now()) });
+}
+
 /** Text presence in visible nodes only; hidden semantic nodes cannot satisfy a UI expectation. */
 export function containsVisibleText(root: UiNode | null, text: string, match: ObservationMatchDto = 'exact'): boolean {
   return nodes(root).some((node) => node.visible === true && textMatches(node.text, text, match));

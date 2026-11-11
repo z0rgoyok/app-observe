@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   nodeStateCondition, textSpanCondition, scrollUntilTextsVisible, containsVisibleText, selectorForNode, revealRenderedTarget,
+  scrollUntilNodeVisible,
 } from 'app-observe/embedded-bridge';
 
 function node(overrides = {}) {
@@ -13,6 +14,25 @@ function node(overrides = {}) {
 function screen(child) {
   return { screenId: 'test', source: 'test', capturedAtEpochMs: 1, root: node({ children: [child] }) };
 }
+
+test('node scrolling reveals the full block before verifying its requested visible height', async () => {
+  const child = node({ testTag: 'block', bounds: { left: 0, top: -80, right: 100, bottom: 20 } });
+  const calls = [];
+  const bridge = {
+    snapshot: async () => screen(child),
+    scrollToSelector: async (selector, options) => {
+      calls.push([selector, options.visibility]);
+      child.bounds = { left: 0, top: 10, right: 100, bottom: 90 };
+    },
+  };
+  await scrollUntilNodeVisible(bridge, { kind: 'testTag', value: 'block' },
+    { gestureCap: 3, timeoutMs: 200, minVisibleHeightPx: 40 });
+  assert.deepEqual(calls, [[{ kind: 'testTag', value: 'block' }, 'fullInteractionSafe']]);
+  child.bounds.bottom = 20;
+  await assert.rejects(scrollUntilNodeVisible(bridge, { kind: 'testTag', value: 'block' },
+    { gestureCap: 0, timeoutMs: 20, minVisibleHeightPx: 40 }), { name: 'TimeoutError' });
+  assert.equal(calls.length, 1);
+});
 
 test('hidden semantic text cannot satisfy visible text expectations', () => {
   const hidden = node({ text: 'Expected', visible: false });

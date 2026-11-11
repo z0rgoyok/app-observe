@@ -39,6 +39,29 @@ class InteractionSafeTargetPlacementTest {
     }
 
     @Test
+    fun `vertical clipping of a horizontal row is corrected by its vertical parent`() {
+        val placement =
+            InteractionSafeTargetPlacement.resolve(
+                target = bounds(200.0, 150.0, 400.0, 200.0),
+                viewportChain =
+                    listOf(
+                        root,
+                        outer,
+                        SemanticTraversalViewport(
+                            ownerId = "horizontal-row",
+                            kind = SemanticTraversalViewportKind.SCROLL_OWNER,
+                            bounds = bounds(0.0, 250.0, 1000.0, 350.0),
+                            axes = SemanticTraversalAxes(horizontal = true, vertical = false),
+                        ),
+                    ),
+            )
+
+        assertFalse(placement.satisfied)
+        assertEquals("outer", placement.nextCorrection()?.ownerId)
+        assertTrue(requireNotNull(placement.nextCorrection()).delta.y < 0.0)
+    }
+
+    @Test
     fun `root is a constraint and never a correction owner`() {
         val placement =
             InteractionSafeTargetPlacement.resolve(

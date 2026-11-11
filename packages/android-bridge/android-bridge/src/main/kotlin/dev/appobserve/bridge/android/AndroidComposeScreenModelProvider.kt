@@ -790,6 +790,7 @@ class AndroidComposeScreenModelProvider(
                     }
                     if (config.contains(SemanticsProperties.HorizontalScrollAxisRange)) {
                         put("horizontalScroll", "true")
+                        put("horizontalScrollMax", config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)?.maxValue().toString())
                     }
                     if (config.contains(SemanticsActions.ScrollBy)) {
                         put("scrollByAction", "true")
@@ -868,6 +869,11 @@ class AndroidComposeScreenModelProvider(
                 horizontal = false,
                 vertical = false,
             )
+        val rootAxes =
+            ScrollTargetAxes(
+                horizontal = scrollContainers.any { it.scrollAxes().horizontal },
+                vertical = scrollContainers.any { it.scrollAxes().vertical },
+            )
         val viewportChain =
             buildList {
                 add(
@@ -875,7 +881,7 @@ class AndroidComposeScreenModelProvider(
                         ownerId = "$composeRootId/root",
                         kind = ScreenInteractionViewportKind.ROOT,
                         bounds = rootViewport,
-                        axes = targetAxes,
+                        axes = rootAxes,
                     ),
                 )
                 scrollContainers.asReversed().forEach { container ->
@@ -936,11 +942,7 @@ class AndroidComposeScreenModelProvider(
             .takeIf { viewport -> viewport.hasPositiveSize() }
     }
 
-    private fun SemanticsNode.scrollAxes(): ScrollTargetAxes =
-        ScrollTargetAxes(
-            horizontal = config.contains(SemanticsProperties.HorizontalScrollAxisRange),
-            vertical = config.contains(SemanticsProperties.VerticalScrollAxisRange),
-        )
+    private fun SemanticsNode.scrollAxes(): ScrollTargetAxes = config.interactionScrollAxes()
 
     private fun ComposeSemanticsNodeRef.isInteractionSafelyVisible(): Boolean {
         val node = toScreenNode()

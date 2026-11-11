@@ -218,6 +218,11 @@ HTTP-запросы начинаются при вызове методов кл
 | `anyOf(entries)` | Проверить несколько именованных условий одним запросом `/observe`. |
 | `tap(selector)` | Нажать найденный элемент. Успех требует `status: 'success'`. |
 | `setTextSelector(selector, text)` | Записать текст в найденное поле. |
+| `scrollUntilNodeVisible(bridge, selector, options)` | Прокрутить к узлу и проверить `minVisibleHeightPx` на полученном snapshot. |
+
+При заданной минимальной высоте helper запрашивает `fullInteractionSafe`, затем
+проверяет фактическую видимую часть узла. `gestureCap: 0` выполняет только
+ожидание и сохраняет запрет на жесты. Все шаги используют один бюджет времени.
 
 Селектор имеет форму `{ kind, value }`. Например, `kind: 'testTag'` соответствует
 Flutter `ValueKey`, `text` — тексту виджета, `contentDescription` — семантической

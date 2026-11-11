@@ -79,7 +79,8 @@ data class SemanticTraversalTargetPlacement(
         levels
             .asReversed()
             .firstOrNull { level ->
-                level.viewport.kind == SemanticTraversalViewportKind.SCROLL_OWNER && !level.satisfied
+                level.viewport.kind == SemanticTraversalViewportKind.SCROLL_OWNER &&
+                    !level.satisfied && level.delta.hasMeaningfulComponent()
             }?.let { level ->
                 return SemanticTraversalPlacementCorrection(
                     ownerId = level.viewport.ownerId,
@@ -93,14 +94,21 @@ data class SemanticTraversalTargetPlacement(
         if (root.satisfied) return null
         val outermostOwner =
             levels.firstOrNull {
-                it.viewport.kind == SemanticTraversalViewportKind.SCROLL_OWNER
+                it.viewport.kind == SemanticTraversalViewportKind.SCROLL_OWNER &&
+                    it.viewport.correctableDelta(root.delta).hasMeaningfulComponent()
             } ?: return null
         return SemanticTraversalPlacementCorrection(
             ownerId = outermostOwner.viewport.ownerId,
-            delta = root.delta,
+            delta = outermostOwner.viewport.correctableDelta(root.delta),
         )
     }
 }
+
+private fun SemanticTraversalViewport.correctableDelta(delta: SemanticTraversalDelta): SemanticTraversalDelta =
+    SemanticTraversalDelta(
+        x = if (axes.horizontal) delta.x else 0.0,
+        y = if (axes.vertical) delta.y else 0.0,
+    )
 
 data class SemanticTraversalPlacementCorrection(
     val ownerId: String,
