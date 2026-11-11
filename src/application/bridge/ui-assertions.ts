@@ -2,6 +2,7 @@ import type { EmbeddedBridgeClient, TapSelector, UiNode, ScreenModel } from '../
 import type { ObservationMatchDto } from '../../protocol/generated/bridge-dtos.js';
 import type { Condition } from '../../domain/ui.js';
 import { waitFor } from '../ui.js';
+import { BridgeActionError } from '../../domain/bridge/errors.js';
 
 type SnapshotBridge = Pick<EmbeddedBridgeClient, 'snapshot'>;
 type ScrollBridge = Pick<EmbeddedBridgeClient, 'snapshot' | 'scrollToSelector'>;
@@ -18,22 +19,34 @@ export async function scrollUntilNodeVisible(
   selector: TapSelector,
   options: NodeScrollOptions,
 ): Promise<void> {
-  if (!Number.isSafeInteger(options.gestureCap) || options.gestureCap < 0) throw new TypeError('invalid gesture cap');
+  validateNodeScrollOptions(options);
   const minimum = options.minVisibleHeightPx;
-  if (minimum !== undefined && (!Number.isFinite(minimum) || minimum < 0)) throw new TypeError('invalid visible height');
   const deadline = Date.now() + options.timeoutMs;
   const condition = nodeStateCondition(bridge, selector, {
     ...(minimum === undefined ? {} : { minVisibleHeightPx: minimum }),
   });
   if (condition.satisfied(await bridge.snapshot())) return;
   if (options.gestureCap > 0) {
-    await bridge.scrollToSelector(selector, {
-      gestureCap: options.gestureCap,
-      visibility: minimum === undefined ? 'presented' : 'fullInteractionSafe',
-      progressTimeoutMs: options.timeoutMs,
-    });
+    try {
+      await bridge.scrollToSelector(selector, {
+        gestureCap: options.gestureCap,
+        visibility: minimum === undefined ? 'presented' : 'fullInteractionSafe',
+        progressTimeoutMs: options.timeoutMs,
+      });
+    } catch (error) {
+      // At a list boundary a safe inset may be unreachable even though the requested height was exposed.
+      if (!(error instanceof BridgeActionError) || error.stopReason !== 'TARGET_CORRECTION_BLOCKED' ||
+        !condition.satisfied(await bridge.snapshot())) throw error;
+    }
   }
   await waitFor(condition, { timeoutMs: Math.max(1, deadline - Date.now()) });
+}
+
+function validateNodeScrollOptions(options: NodeScrollOptions): void {
+  if (!Number.isSafeInteger(options.gestureCap) || options.gestureCap < 0) throw new TypeError('invalid gesture cap');
+  const minimum = options.minVisibleHeightPx;
+  if (minimum !== undefined && (!Number.isFinite(minimum) || minimum < 0)) throw new TypeError('invalid visible height');
+  if (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0) throw new TypeError('invalid scroll timeout');
 }
 
 /** Text presence in visible nodes only; hidden semantic nodes cannot satisfy a UI expectation. */

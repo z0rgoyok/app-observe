@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   nodeStateCondition, textSpanCondition, scrollUntilTextsVisible, containsVisibleText, selectorForNode, revealRenderedTarget,
-  scrollUntilNodeVisible,
+  scrollUntilNodeVisible, BridgeActionError,
 } from 'app-observe/embedded-bridge';
 
 function node(overrides = {}) {
@@ -40,6 +40,26 @@ test('a sufficiently visible footer needs no unreachable extra scroll margin', a
     snapshot: async () => screen(child),
     scrollToSelector: async () => { assert.fail('footer already satisfies the requested height'); },
   }, { kind: 'testTag', value: 'footer' }, { gestureCap: 3, timeoutMs: 100, minVisibleHeightPx: 20 });
+});
+
+test('a boundary stop succeeds only when a fresh snapshot proves the requested height', async () => {
+  const child = node({ testTag: 'footer', visible: false });
+  const blocked = new BridgeActionError('safe inset cannot be reached', 'failed', 'TARGET_CORRECTION_BLOCKED', 1);
+  let exposedHeight = 50;
+  const bridge = {
+    snapshot: async () => screen(child),
+    scrollToSelector: async () => {
+      child.visible = true;
+      child.bounds = { left: 0, top: 100 - exposedHeight, right: 100, bottom: 100 };
+      throw blocked;
+    },
+  };
+  const reveal = () => scrollUntilNodeVisible(bridge, { kind: 'testTag', value: 'footer' },
+    { gestureCap: 3, timeoutMs: 100, minVisibleHeightPx: 40 });
+  await reveal();
+  child.visible = false;
+  exposedHeight = 10;
+  await assert.rejects(reveal(), (error) => error === blocked);
 });
 
 test('hidden semantic text cannot satisfy visible text expectations', () => {
