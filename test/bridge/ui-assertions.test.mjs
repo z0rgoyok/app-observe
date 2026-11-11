@@ -34,6 +34,14 @@ test('node scrolling reveals the full block before verifying its requested visib
   assert.equal(calls.length, 1);
 });
 
+test('a sufficiently visible footer needs no unreachable extra scroll margin', async () => {
+  const child = node({ testTag: 'footer', bounds: { left: 0, top: 80, right: 100, bottom: 100 } });
+  await scrollUntilNodeVisible({
+    snapshot: async () => screen(child),
+    scrollToSelector: async () => { assert.fail('footer already satisfies the requested height'); },
+  }, { kind: 'testTag', value: 'footer' }, { gestureCap: 3, timeoutMs: 100, minVisibleHeightPx: 20 });
+});
+
 test('hidden semantic text cannot satisfy visible text expectations', () => {
   const hidden = node({ text: 'Expected', visible: false });
   assert.equal(containsVisibleText(node({ children: [hidden] }), 'Expected'), false);

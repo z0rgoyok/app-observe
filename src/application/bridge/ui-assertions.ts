@@ -22,6 +22,10 @@ export async function scrollUntilNodeVisible(
   const minimum = options.minVisibleHeightPx;
   if (minimum !== undefined && (!Number.isFinite(minimum) || minimum < 0)) throw new TypeError('invalid visible height');
   const deadline = Date.now() + options.timeoutMs;
+  const condition = nodeStateCondition(bridge, selector, {
+    ...(minimum === undefined ? {} : { minVisibleHeightPx: minimum }),
+  });
+  if (condition.satisfied(await bridge.snapshot())) return;
   if (options.gestureCap > 0) {
     await bridge.scrollToSelector(selector, {
       gestureCap: options.gestureCap,
@@ -29,9 +33,7 @@ export async function scrollUntilNodeVisible(
       progressTimeoutMs: options.timeoutMs,
     });
   }
-  await waitFor(nodeStateCondition(bridge, selector, {
-    ...(minimum === undefined ? {} : { minVisibleHeightPx: minimum }),
-  }), { timeoutMs: Math.max(1, deadline - Date.now()) });
+  await waitFor(condition, { timeoutMs: Math.max(1, deadline - Date.now()) });
 }
 
 /** Text presence in visible nodes only; hidden semantic nodes cannot satisfy a UI expectation. */
